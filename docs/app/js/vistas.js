@@ -4,16 +4,16 @@ VIEWS.inicio=()=>`<div class="stack">
  <section class="card hero"><div class="row0" style="margin-bottom:12px"><img src="img/logo.png" alt="Logo de Yesid's Treasure"><h2 style="margin:0">Yesid's Treasure · Oro Familiar</h2></div><p>Del material aurífero al oro refinado. Conoce nuestros procesos, consulta los productos y solicita servicios de compra, venta o refinación de oro.</p>
   <div class="row"><a class="btn gold" href="#/oro">Ver proceso de extracción</a><a class="btn" href="#/catalogo">Explorar productos</a></div></section>
  <section class="grid g4">
-  <div class="card kpi"><div class="n">17</div><div class="l">Requerimientos funcionales</div><div class="small muted">Del documento · sin RF-13, 14 y 15</div></div>
-  <div class="card kpi"><div class="n">9</div><div class="l">Requerimientos no funcionales</div><div class="small muted">RNF-01 a RNF-09 · Documento</div></div>
-  <div class="card kpi"><div class="n">7</div><div class="l">Requerimientos adicionales</div><div class="small muted">RF-N01 a RF-N07 · Propuestos</div></div>
-  <div class="card kpi"><div class="n">4</div><div class="l">Roles principales</div><div class="small muted">Cliente, Vendedor, Trabajador y Administrador</div></div></section>
+  <a class="card pcard lnk" href="#/solicitar"><h3>Compra de oro</h3><p class="muted" style="margin:0">Evaluamos tu material y acordamos el valor.</p></a>
+  <a class="card pcard lnk" href="#/catalogo"><h3>Venta de oro</h3><p class="muted" style="margin:0">Lingotes, barras y oro en polvo.</p></a>
+  <a class="card pcard lnk" href="#/oro"><h3>Refinación</h3><p class="muted" style="margin:0">Del material aurífero al oro de alta pureza.</p></a>
+  <a class="card pcard lnk" href="#/galeria"><h3>Producción propia</h3><p class="muted" style="margin:0">Conoce la mina y la planta en fotos y video.</p></a></section>
  <h2 style="margin:0">Módulos de la plataforma</h2>
  <section class="grid g3">
   <div class="card pcard"><h3>Productos de oro</h3><p class="muted" style="margin:0">Consulta precios, quilates y existencias.</p><div><a class="btn dark" href="#/catalogo">Explorar módulo</a></div></div>
   <div class="card pcard"><h3>Servicios y solicitudes</h3><p class="muted" style="margin:0">Compra, venta y refinación de oro.</p><div><a class="btn dark" href="#/solicitar">Explorar módulo</a></div></div>
   <div class="card pcard"><h3>Operación minera</h3><p class="muted" style="margin:0">Producción y personal con acceso por rol.</p><div><a class="btn dark" href="#/login">Explorar módulo</a></div></div></section>
- <section class="callout"><b>33 requisitos en total = 17 RF + 9 RNF + 7 adicionales propuestos.</b><span class="small">Prototipo funcional · Datos de ejemplo en COP y gramos · Esquema previsto: sir_golden</span></section></div>`;
+ <section class="callout"><b>Síguenos en nuestras redes sociales.</b><span class="small">Novedades, procesos y contacto directo · <a href="#/redes">Ver redes sociales</a></span></section></div>`;
 
 VIEWS.oro=()=>`<div class="stack">
  <section class="card"><h2>Así obtenemos el oro</h2><p class="muted">Proceso real de Oro Familiar, desde la búsqueda del yacimiento hasta el oro refinado.</p><ol class="steps">${[
@@ -145,17 +145,57 @@ AFTER.login=()=>{const f=$("#lf"),g=$("#rg");
   let c=S.clientes.find(x=>x.doc===doc);
   if(c&&String(c.correo).toLowerCase()!==correo){setErr(g,"doc","Ese documento ya está registrado con otro correo.");g.doc.focus();return}
   if(!c){c={id:nid("cl","CL-"),nombre:g.nombre.value.trim(),doc,correo,tel:g.tel.value.trim()};S.clientes.push(c)}
-  const salt=rndSalt();(S.cuentas=S.cuentas||[]).push({correo,nombre:c.nombre,cl:c.id,salt,hash:await hashPw(g.pass.value,salt)});save();
+  const salt=rndSalt();(S.cuentas=S.cuentas||[]).push({correo,nombre:c.nombre,cl:c.id,desde:today(),salt,hash:await hashPw(g.pass.value,salt)});save();
   setSession({rol:"cliente",nombre:c.nombre,cl:c.id});toast("Cuenta creada. ¡Bienvenido/a, "+c.nombre+"!");go("cuenta")}};
 
 /* ----- Cliente ----- */
 VIEWS.cuenta=()=>{const me=SESSION.cl;const ss=S.solicitudes.filter(s=>s.cl===me);
- return`<div class="stack"><section class="card"><div class="row"><h2 style="margin:0;flex:1">Mis solicitudes</h2><a class="btn gold" href="#/solicitar">Nueva solicitud</a></div>
- ${table(["Solicitud","Servicio","Fecha","Estado"],ss.map(s=>({cells:[s.id,esc(s.srv),s.fecha,stBadge(s.estado)]})),{empty:"Aún no tienes solicitudes."})}</section></div>`};
+ return`<div class="stack"><section class="card"><div class="row"><h2 style="margin:0;flex:1">Mis solicitudes</h2><a class="btn gold" href="#/solicitar">Nueva solicitud</a></div><p class="muted">Puedes cancelar una solicitud mientras esté pendiente.</p>
+ ${table(["Solicitud","Servicio","Fecha","Estado","Acciones"],ss.map(s=>({cells:[s.id,esc(s.srv),s.fecha,stBadge(s.estado),s.estado==="Pendiente"?delBtn("solicitud",s.id,s.id,"Cancelar"):"—"]})),{empty:"Aún no tienes solicitudes."})}</section></div>`};
+
+/* ----- Perfil del cliente ----- */
+VIEWS.perfil=()=>{const me=SESSION.cl,c=S.clientes.find(x=>x.id===me),cu=S.cuentas.find(x=>x.cl===me);
+ if(!c)return`<div class="stack"><section class="card"><h2>Perfil no disponible</h2><p class="muted">No encontramos tu ficha de cliente. Comunícate con Oro Familiar.</p></section></div>`;
+ const ss=S.solicitudes.filter(s=>s.cl===me),n=e=>ss.filter(s=>s.estado===e).length,ini=c.nombre.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+ return`<div class="stack"><section class="card prof"><div class="avatar" aria-hidden="true">${esc(ini)}</div><div><h2 style="margin:0">${esc(c.nombre)}</h2><div class="row" style="gap:8px;margin-top:6px"><span class="badge b-ok">✓ Cliente registrado</span><span class="small muted">${esc(c.id)} · ${cu?"Cliente desde "+esc(cu.desde||"—"):"Cuenta de demostración"}</span></div></div></section>
+ <section class="grid g3"><div class="card kpi"><div class="n">${n("Pendiente")}</div><div class="l">Pendientes</div></div><div class="card kpi"><div class="n">${n("En proceso")}</div><div class="l">En proceso</div></div><div class="card kpi"><div class="n">${n("Finalizada")}</div><div class="l">Finalizadas</div></div></section>
+ <div class="grid g2" style="align-items:start"><section class="card"><h3>Mis datos</h3><dl><dt>Documento</dt><dd>${esc(c.doc)}</dd><dt>Correo</dt><dd>${esc(c.correo||"—")}</dd></dl>
+  <form id="pef" novalidate>${field("nombre","Nombre completo",{val:c.nombre})}${field("tel","Teléfono",{type:"tel",val:c.tel||""})}<div><button class="btn gold" type="submit">Guardar cambios</button></div></form></section>
+ <section class="card">${cu?`<h3>Cambiar contraseña</h3><form id="pwf" novalidate>${field("actual","Contraseña actual",{type:"password",attrs:'autocomplete="current-password"'})}${field("nueva","Nueva contraseña",{type:"password",hint:"Mínimo 8 caracteres, con letras y un número.",attrs:'autocomplete="new-password"'})}${field("nueva2","Confirmar nueva contraseña",{type:"password",attrs:'autocomplete="new-password"'})}<div><button class="btn gold" type="submit">Actualizar contraseña</button></div></form>`
+  :`<h3>Contraseña</h3><p class="muted">Esta es una cuenta de demostración. Crea tu propia cuenta desde «Iniciar sesión → Crear cuenta» para gestionar tu contraseña.</p>`}</section></div>
+ ${cu?`<section class="card"><h3>Eliminar mi cuenta</h3><p class="muted">Se elimina tu acceso a la plataforma. Tus solicitudes se conservan en Oro Familiar.</p><button class="btn danger" data-act="delcuenta">Eliminar mi cuenta</button></section>`:""}</div>`};
+AFTER.perfil=()=>{const c=S.clientes.find(x=>x.id===SESSION.cl),cu=S.cuentas.find(x=>x.cl===SESSION.cl);if(!c)return;
+ $("#pef").onsubmit=e=>{e.preventDefault();const f=e.target;if(!check(f,{nombre:v=>v.length<5?"Escribe nombre y apellido.":"",tel:R.tel}))return;
+  c.nombre=f.nombre.value.trim();c.tel=f.tel.value.trim();if(cu)cu.nombre=c.nombre;setSession({...SESSION,nombre:c.nombre});save();userChip();toast("Datos actualizados");rerender()};
+ const g=$("#pwf");if(g)g.onsubmit=async e=>{e.preventDefault();
+  if(!check(g,{actual:R.req,nueva:v=>v?PW_RULE(v):"Este campo es obligatorio.",nueva2:v=>v!==g.nueva.value?"Las contraseñas no coinciden.":""}))return;
+  if(!CAN_HASH){toast("Este navegador no permite cambiar la contraseña. Ábrelo en Chrome, Edge o Firefox.",true);return}
+  if(await hashPw(g.actual.value,cu.salt)!==cu.hash){setErr(g,"actual","La contraseña actual no es correcta.");g.actual.focus();return}
+  cu.salt=rndSalt();cu.hash=await hashPw(g.nueva.value,cu.salt);save();toast("Contraseña actualizada");rerender()}};
+
+/* ----- Redes sociales ----- */
+const REDES=[
+ {id:"whatsapp",n:"WhatsApp",d:"Escríbenos para cotizar o resolver tus dudas.",ph:"Número, ej: 3001234567",c:"#25a244"},
+ {id:"facebook",n:"Facebook",d:"Novedades y publicaciones de Oro Familiar.",ph:"https://facebook.com/tu-pagina",c:"#1877f2"},
+ {id:"instagram",n:"Instagram",d:"Fotos y videos de la mina y la planta.",ph:"https://instagram.com/tu-cuenta",c:"#d6296b"},
+ {id:"tiktok",n:"TikTok",d:"Videos cortos del proceso del oro.",ph:"https://tiktok.com/@tu-cuenta",c:"#222"},
+ {id:"youtube",n:"YouTube",d:"Videos completos de nuestros procesos.",ph:"https://youtube.com/@tu-canal",c:"#d62828"}];
+const REDES_URL={}; /* enlaces oficiales para todos los visitantes: p. ej. REDES_URL.instagram="https://instagram.com/..." */
+function redUrl(r){const v=String(S.redes[r.id]||REDES_URL[r.id]||"").trim();if(!v)return"";
+ if(/^https:\/\//i.test(v))return v;if(r.id==="whatsapp"){const d=v.replace(/\D/g,"");if(d.length>=7)return"https://wa.me/"+(d.length===10?"57"+d:d)}return""}
+VIEWS.redes=()=>{const adm=isAdm();
+ return`<div class="stack"><section class="card"><h2>Síguenos y escríbenos</h2><p class="muted">Encuentra a Oro Familiar en nuestras redes sociales.</p>
+ <div class="grid g3">${REDES.map(r=>{const u=redUrl(r);return`<div class="card social"><div class="sico" style="background:${r.c}" aria-hidden="true">${r.n[0]}</div><h3 style="margin:0">${r.n}</h3><p class="muted" style="margin:0">${r.d}</p>
+  <div class="row">${u?`<a class="btn gold sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Abrir ${r.n}</a>`:`<span class="badge b-gray">Próximamente</span>`}${adm&&S.redes[r.id]?delBtn("red",r.id,"el enlace de "+r.n):""}</div></div>`}).join("")}</div></section>
+ ${adm?`<section class="card"><h3>Editar enlaces</h3><p class="muted small">Escribe el enlace completo (https://…). Para WhatsApp basta el número. En esta demostración los cambios se guardan solo en este navegador; para publicarlos a todos los visitantes se fijan en el código.</p>
+  <form id="rdf" novalidate><div class="grid g2">${REDES.map(r=>field(r.id,r.n,{ph:r.ph,val:S.redes[r.id]||"",req:false})).join("")}</div><div><button class="btn gold" type="submit">Guardar enlaces</button></div></form></section>`:""}</div>`};
+AFTER.redes=()=>{const f=$("#rdf");if(!f)return;f.onsubmit=e=>{e.preventDefault();const rules={};
+ REDES.forEach(r=>{rules[r.id]=v=>!v?"":/^https:\/\/\S+\.\S+/i.test(v)?"":(r.id==="whatsapp"&&/^[\d\s+]{7,15}$/.test(v))?"":(r.id==="whatsapp"?"Escribe un número o un enlace https://.":"El enlace debe empezar por https://.")});
+ if(!check(f,rules))return;REDES.forEach(r=>{const v=f[r.id].value.trim();if(v)S.redes[r.id]=v;else delete S.redes[r.id]});save();toast("Enlaces guardados");rerender()}};
 
 /* ----- Resumen ----- */
 VIEWS.resumen=()=>{const pend=S.solicitudes.filter(s=>s.estado==="Pendiente").length,low=S.productos.filter(p=>p.stock<=5).length,g=S.lotes.reduce((a,l)=>a+l.g,0);
- const kp=[[pend,"Solicitudes pendientes"],[S.clientes.length,"Clientes registrados"],[low,"Productos con stock ≤ 5"],[num(g,1)+" g","Oro producido (lotes)"]];
+ const kp=[[pend,"Solicitudes pendientes"],[S.clientes.filter(c=>esRegistrado(c.id)).length+" / "+S.clientes.length,"Clientes con cuenta"],[low,"Productos con stock ≤ 5"],[num(g,1)+" g","Oro producido (lotes)"]];
  return`<div class="stack"><section class="grid g4">${kp.map(k=>`<div class="card kpi"><div class="n">${k[0]}</div><div class="l">${k[1]}</div></div>`).join("")}</section>
  ${SESSION.rol!=="trabajador"?`<section class="card"><h2>Solicitudes recientes</h2>${table(["Solicitud","Cliente","Servicio","Fecha","Estado"],S.solicitudes.slice(0,5).map(s=>({cells:[s.id,esc(cl(s.cl).nombre),esc(s.srv),s.fecha,stBadge(s.estado)]})))}<div class="row" style="margin-top:8px"><a class="btn dark" href="#/solicitudes">Ver todas</a></div></section>`:`<section class="callout"><b>Hola, ${esc(SESSION.nombre)}</b>Registra tu jornada en «Mi jornada» y la producción diaria en «Producción».</section>`}</div>`};
 
@@ -165,7 +205,7 @@ VIEWS.solicitudes=()=>{const c=e=>S.solicitudes.filter(s=>s.estado===e).length;c
  return`<div class="stack"><section class="grid g3">${ESTADOS.map(e=>`<div class="card kpi"><div class="n">${c(e)}</div><div class="l">${e==="Pendiente"?"Pendientes":e==="En proceso"?"En proceso":"Finalizadas"}</div></div>`).join("")}</section>
  <section class="card"><div class="row"><h2 style="margin:0;flex:1">Solicitudes</h2><a class="btn gold" href="#/solicitar">Registrar solicitud</a></div><p class="muted">Consulta y seguimiento por estado. Haz clic en una fila para ver el detalle.</p>
  <div class="tabs" role="group" aria-label="Filtrar por estado" style="margin-bottom:10px">${["Todas",...ESTADOS].map(e=>`<button class="tab ${e===SOLFIL?"on":""}" data-act="solfil" data-v="${e}" aria-pressed="${e===SOLFIL}">${e} · ${e==="Todas"?S.solicitudes.length:c(e)}</button>`).join("")}</div>
- ${table(["Solicitud","Cliente","Servicio","Fecha","Estado"],rows.map(s=>({cls:"click",attr:`data-act="soldet" data-v="${s.id}" tabindex="0"`,cells:[s.id,esc(cl(s.cl).nombre),esc(s.srv),s.fecha,stBadge(s.estado)]})),{empty:"No hay solicitudes en este estado."})}</section></div>`};
+ ${table(actCol(["Solicitud","Cliente","Servicio","Fecha","Estado"]),rows.map(s=>({cls:"click",attr:`data-act="soldet" data-v="${s.id}" tabindex="0"`,cells:[s.id,esc(cl(s.cl).nombre),esc(s.srv),s.fecha,stBadge(s.estado),...delC("solicitud",s.id,s.id)]})),{empty:"No hay solicitudes en este estado."})}</section></div>`};
 function solDetail(id){const s=S.solicitudes.find(x=>x.id===id);if(!s)return;const c=cl(s.cl);const item=s.ref?prod(s.ref):null;
  modal(`<div class="row"><h2 style="margin:0;flex:1">${s.id} · ${esc(s.srv)}</h2>${stBadge(s.estado)}</div>
  <dl><dt>Cliente</dt><dd>${esc(c.nombre)} (${s.cl})</dd><dt>Contacto</dt><dd>${esc(c.correo||"")} · ${esc(c.tel||"")}</dd><dt>Fecha</dt><dd>${s.fecha}</dd>
@@ -176,7 +216,7 @@ function solDetail(id){const s=S.solicitudes.find(x=>x.id===id);if(!s)return;con
 
 /* ----- Clientes ----- */
 VIEWS.clientes=()=>`<div class="stack"><section class="card"><h2>Directorio de clientes</h2><p class="muted">La solicitud y la compra conservan el identificador del cliente.</p>
- ${table(["Cliente","Nombre completo","Documento","Correo electrónico"],S.clientes.map(c=>({cls:"click",attr:`data-act="cldet" data-v="${c.id}" tabindex="0"`,cells:[c.id,esc(c.nombre),esc(c.doc),esc(c.correo)]})))}</section>
+ ${table(actCol(["Cliente","Nombre completo","Documento","Correo electrónico","Cuenta"]),S.clientes.map(c=>({cls:"click",attr:`data-act="cldet" data-v="${c.id}" tabindex="0"`,cells:[c.id,esc(c.nombre),esc(c.doc),esc(c.correo),esRegistrado(c.id)?'<span class="badge b-ok">✓ Registrado</span>':'<span class="badge b-gray">Sin cuenta</span>',...delC("cliente",c.id,c.nombre)]})))}</section>
  <div class="row"><a class="btn gold" href="#/solicitar">Registrar cliente y solicitud</a><a class="btn" href="#/solicitudes">Consultar solicitudes</a></div></div>`;
 function clDetail(id){const c=cl(id);const ss=S.solicitudes.filter(s=>s.cl===id);
  modal(`<h2 style="margin:0">Ficha del cliente · ${id}</h2><dl><dt>Nombre</dt><dd>${esc(c.nombre)}</dd><dt>Documento</dt><dd>${esc(c.doc)}</dd><dt>Teléfono</dt><dd>${esc(c.tel||"—")}</dd><dt>Correo</dt><dd>${esc(c.correo)}</dd>
@@ -186,7 +226,7 @@ function clDetail(id){const c=cl(id);const ss=S.solicitudes.filter(s=>s.cl===id)
 VIEWS.inventario=()=>{const tot=S.productos.reduce((a,p)=>a+p.stock,0),low=S.productos.filter(p=>p.stock<=5).length;const adm=SESSION.rol==="administrador"||SESSION.rol==="vendedor";
  return`<div class="stack"><section class="grid g3"><div class="card kpi"><div class="n">${S.productos.length}</div><div class="l">Productos</div></div><div class="card kpi"><div class="n">${tot}</div><div class="l">Unidades disponibles</div></div><div class="card kpi"><div class="n">${low}</div><div class="l">Productos con stock ≤ 5</div></div></section>
  <section class="card"><h2>Inventario de productos</h2><p class="muted">Existencias de ejemplo. Ajusta el stock con − y +${SESSION.rol==="administrador"?" o quita un producto con Quitar":""}.</p>
- ${table(["Producto","Categoría","Quilates","Precio COP","Stock",...(SESSION.rol==="administrador"?["Acciones"]:[])],S.productos.map(p=>({cells:[esc(p.id+" · "+p.nombre),esc(p.cat),p.k+"k",cop(p.precio),`<span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="stk" data-v="${p.id}" data-d="-1" aria-label="Restar una unidad a ${esc(p.nombre)}">−</button><b style="min-width:26px;text-align:center">${p.stock}</b><button class="btn sm" data-act="stk" data-v="${p.id}" data-d="1" aria-label="Sumar una unidad a ${esc(p.nombre)}">+</button>${p.stock<=5?'<span class="badge b-warn">Bajo</span>':""}</span>`,...(SESSION.rol==="administrador"?[`<button class="btn sm" data-act="delprod" data-v="${p.id}" aria-label="Quitar ${esc(p.nombre)} del inventario">Quitar</button>`]:[])]})))}</section>
+ ${table(["Producto","Categoría","Quilates","Precio COP","Stock",...(isAdm()?["Acciones"]:[])],S.productos.map(p=>({cells:[esc(p.id+" · "+p.nombre),esc(p.cat),p.k+"k",cop(p.precio),`<span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="stk" data-v="${p.id}" data-d="-1" aria-label="Restar una unidad a ${esc(p.nombre)}">−</button><b style="min-width:26px;text-align:center">${p.stock}</b><button class="btn sm" data-act="stk" data-v="${p.id}" data-d="1" aria-label="Sumar una unidad a ${esc(p.nombre)}">+</button>${p.stock<=5?'<span class="badge b-warn">Bajo</span>':""}</span>`,...delC("producto",p.id,p.nombre)]})))}</section>
  <section class="card"><h3>Agregar producto</h3><form id="pf" novalidate><div class="two">${field("nombre","Nombre",{ph:"Ej: Lingote 1 oz"})}${field("cat","Categoría",{ph:"Ej: Lingotes"})}</div>
  <div class="two">${field("k","Quilates",{opts:Object.keys(PUREZA).map(k=>[k,k+"k"]),val:"18"})}${field("precio","Precio (COP)",{ph:"Ej: 1500000"})}</div>${field("stock","Stock inicial",{val:"1",type:"number",attrs:'min="0" step="1"'})}
  <div><button class="btn gold" type="submit">Agregar al inventario</button></div></form></section></div>`};
@@ -196,16 +236,16 @@ AFTER.inventario=()=>{const f=$("#pf");f.onsubmit=e=>{e.preventDefault();if(!che
 /* ----- Compras y refinación ----- */
 VIEWS.compras=()=>{const libres=S.solicitudes.filter(s=>s.srv==="Compra de oro"&&!S.compras.some(c=>c.sol===s.id));const sinref=S.compras.filter(c=>!c.ref);
  return`<div class="stack"><div class="grid g2" style="align-items:start">
- <section class="card"><h2>Registrar compra de oro</h2><p class="muted">RF-10 · RF-11 · asociada a una solicitud de compra.</p>
+ <section class="card"><h2>Registrar compra de oro</h2><p class="muted">Asociada a una solicitud de compra.</p>
  ${libres.length?`<form id="cf" novalidate>${field("sol","Solicitud de compra",{opts:libres.map(s=>[s.id,`${s.id} · ${cl(s.cl).nombre}`])})}
   ${field("peso","Peso bruto (g)",{hint:"Debe ser mayor que 0.",val:""})}<div class="two">${field("k","Quilataje",{opts:Object.keys(PUREZA).map(k=>[k,k+"k"]),val:"18",hint:"Entre 10k y 24k."})}${field("pur","Pureza (%)",{val:"75",hint:"Mayor que 0 y hasta 100."})}</div>
   ${field("valor","Valor acordado (COP)",{ph:"Ej: 6000000"})}<div class="calc" id="cc">Oro fino teórico: —</div><div><button class="btn gold" type="submit">Guardar compra</button></div></form>`
  :`<div class="nodata">No hay solicitudes de «Compra de oro» pendientes de registrar. Crea una desde «Solicitar servicio».</div>`}</section>
- <section class="card"><h2>Resultado de refinación</h2><p class="muted">RF-12 · asociado a una compra.</p>
+ <section class="card"><h2>Resultado de refinación</h2><p class="muted">Asociado a una compra.</p>
  ${sinref.length?`<form id="rff" novalidate>${field("co","Compra",{opts:sinref.map(c=>[c.id,`${c.id} · ${num(c.peso)} g · ${c.k}k`])})}${field("rec","Oro recuperado (g)",{hint:"No debe superar el peso de entrada."})}${field("pf","Pureza final (%)",{val:"99,90",hint:"Resultado confirmado mediante ensayo."})}
   ${field("fecha","Fecha del proceso",{type:"date",val:todayIso()})}<div class="calc" id="rc">Oro fino recuperado: —</div><div><button class="btn gold" type="submit">Guardar resultado</button></div></form>`
  :`<div class="nodata">Todas las compras ya tienen resultado de refinación.</div>`}</section></div>
- <section class="card"><h2>Compras registradas</h2>${table(["Compra","Solicitud","Cliente","Material","Valor","Refinación"],S.compras.map(c=>{const t=c.peso*c.pureza/100;let r="<span class='badge b-warn'>Pendiente</span>";if(c.ref){const fino=c.ref.rec*c.ref.pf/100;r=`${num(fino,4)} g fino · ${num(fino/t*100)} % recuperación · pérdida ${num(t-fino,4)} g`}return{cells:[c.id,c.sol,esc(cl(c.cl).nombre),`${num(c.peso)} g · ${c.k}k · ${num(c.pureza)} %`,cop(c.valor),r]}}),{empty:"Aún no hay compras."})}</section></div>`};
+ <section class="card"><h2>Compras registradas</h2>${table(actCol(["Compra","Solicitud","Cliente","Material","Valor","Refinación"]),S.compras.map(c=>{const t=c.peso*c.pureza/100;let r="<span class='badge b-warn'>Pendiente</span>";if(c.ref){const fino=c.ref.rec*c.ref.pf/100;r=`${num(fino,4)} g fino · ${num(fino/t*100)} % recuperación · pérdida ${num(t-fino,4)} g`}return{cells:[c.id,c.sol,esc(cl(c.cl).nombre),`${num(c.peso)} g · ${c.k}k · ${num(c.pureza)} %`,cop(c.valor),r,...delC("compra",c.id,c.id)]}}),{empty:"Aún no hay compras."})}</section></div>`};
 AFTER.compras=()=>{
  const f=$("#cf");if(f){const u=()=>{const p=fl(f.peso.value),pu=fl(f.pur.value);$("#cc").textContent=p>0&&pu>0?`Oro fino teórico: ${num(p)} × ${num(pu)} % = ${num(p*pu/100)} g`:"Oro fino teórico: —"};
   f.k.addEventListener("change",()=>{f.pur.value=String(PUREZA[f.k.value]).replace(".",",");u()});f.addEventListener("input",u);
@@ -224,9 +264,9 @@ VIEWS.produccion=()=>{const rows=S.lotes.filter(l=>(PRF.k==="Todos"||String(l.k)
  <div><button class="btn gold" type="submit">Guardar registro oficial</button></div></form></section>
  <section class="card"><h2>Historial de producción</h2><p class="muted">Filtra por quilataje.</p><div class="tabs" role="group" aria-label="Filtrar por quilataje" style="margin-bottom:10px">${["Todos","24","18","14"].map(k=>`<button class="tab ${PRF.k===k?"on":""}" data-act="prf" data-v="${k}" aria-pressed="${PRF.k===k}">${k==="Todos"?"Todos":k+"k"}</button>`).join("")}</div>
  <div class="calc" style="margin-bottom:8px">${rows.length} lote${rows.length===1?"":"s"} · ${num(tot,1)} g en total</div>
- ${table(["Lote","Gramos","Pureza","Procedencia","Fecha"],rows.map(l=>({cells:[l.id,num(l.g,1)+" g",l.k+"K",esc(l.proc),l.fecha]})),{empty:"Sin lotes para este filtro."})}</section></div></div>`};
+ ${table(actCol(["Lote","Gramos","Pureza","Procedencia","Fecha"]),rows.map(l=>({cells:[l.id,num(l.g,1)+" g",l.k+"K",esc(l.proc),l.fecha,...delC("lote",l.id,l.id)]})),{empty:"Sin lotes para este filtro."})}</section></div></div>`};
 AFTER.produccion=()=>{const f=$("#lf2");f.onsubmit=e=>{e.preventDefault();if(!check(f,{g:R.pos,proc:R.req,fecha:R.req}))return;
- const n=S.lotes.length+1;const l={id:"LOT-"+new Date().getFullYear()+"-"+pad(n),g:fl(f.g.value),k:+f.k.value,proc:f.proc.value.trim(),fecha:isoToEs(f.fecha.value)};S.lotes.unshift(l);save();toast(l.id+" guardado");rerender()}};
+ const l={id:nid("lot","LOT-"+new Date().getFullYear()+"-",2),g:fl(f.g.value),k:+f.k.value,proc:f.proc.value.trim(),fecha:isoToEs(f.fecha.value)};S.lotes.unshift(l);save();toast(l.id+" guardado");rerender()}};
 
 /* ----- Jornada (trabajador) ----- */
 VIEWS.jornada=()=>{const me=SESSION.tr,t=trab(me),mine=S.asist.filter(a=>a.tr===me);const open=mine.find(a=>a.fecha===today()&&!a.out);
@@ -241,13 +281,13 @@ const TURNOS={Diurno:"06:00 - 14:00 · Lunes a viernes · Operación estándar d
 let PTAB="trab";
 VIEWS.personal=()=>{const tabs=[["trab","Trabajadores"],["hor","Horarios y asistencia"],["pag","Pagos y bonificaciones"]];
  let body="";
- if(PTAB==="trab")body=`<section class="card"><h2>Personal de la mina</h2>${table(["Código","Nombre","Cargo","Departamento","Estado"],S.trab.map(t=>({cells:[t.id,esc(t.nombre),esc(t.cargo),esc(t.dep),stBadge(t.estado)]})))}</section>
+ if(PTAB==="trab")body=`<section class="card"><h2>Personal de la mina</h2>${table(["Código","Nombre","Cargo","Departamento","Estado","Acciones"],S.trab.map(t=>({cells:[t.id,esc(t.nombre),esc(t.cargo),esc(t.dep),stBadge(t.estado),delBtn("trab",t.id,t.nombre)]})))}</section>
   <section class="card"><h3>Registrar trabajador</h3><form id="tf2" novalidate><div class="two">${field("nombre","Nombre completo",{})}${field("cargo","Cargo",{ph:"Ej: Operario de lavado"})}</div><div class="two">${field("dep","Departamento",{ph:"Ej: Cribado"})}${field("turno","Turno",{opts:Object.keys(TURNOS)})}</div><div><button class="btn gold" type="submit">Dar de alta</button></div></form></section>`;
  if(PTAB==="hor")body=`<div class="grid g2" style="align-items:start"><section class="card"><h2>Horarios de trabajo</h2><div class="stack" style="gap:10px">${Object.entries(TURNOS).map(([k,v])=>`<div class="card" style="padding:14px 16px;background:var(--field)"><b>${k}</b><div class="muted">${v}</div><div class="small" style="margin-top:6px">${S.trab.filter(t=>t.turno===k).map(t=>esc(t.nombre)).join(", ")||"Sin asignados"}</div></div>`).join("")}</div></section>
   <section class="card"><h2>Asignar turno</h2><form id="hf" novalidate>${field("tr","Trabajador",{opts:S.trab.map(t=>[t.id,t.nombre])})}${field("turno","Turno",{opts:Object.keys(TURNOS)})}<div><button class="btn gold" type="submit">Asignar</button></div></form></section></div>
   <section class="card"><h2>Asistencia registrada</h2>${table(["Trabajador","Fecha","Entrada","Salida"],S.asist.slice().reverse().map(a=>({cells:[esc(a.tr+" · "+trab(a.tr).nombre),a.fecha,a.in||"—",a.out||"—"]})),{empty:"Sin registros."})}</section>`;
  if(PTAB==="pag")body=`<div class="grid g2" style="align-items:start"><section class="card"><h2>Registrar pago o bono</h2><form id="pgf" novalidate>${field("tr","Trabajador",{opts:S.trab.map(t=>[t.id,t.nombre])})}${field("tipo","Concepto",{opts:["Sueldo base","Bono pureza oro","Horas extra"]})}${field("valor","Valor (COP)",{val:"1450000"})}<div><button class="btn gold" type="submit">Registrar</button></div></form></section>
-  <section class="card"><h2>Erogaciones registradas</h2><p class="muted">Total: <b>${cop(S.pagos.reduce((a,p)=>a+p.valor,0))}</b></p>${table(["Código","Trabajador","Concepto","Valor","Fecha"],S.pagos.map(p=>({cells:[p.id,esc(trab(p.tr).nombre),esc(p.tipo),`<b style="color:var(--goldink)">${cop(p.valor)}</b>`,p.fecha]})))}</section></div>`;
+  <section class="card"><h2>Erogaciones registradas</h2><p class="muted">Total: <b>${cop(S.pagos.reduce((a,p)=>a+p.valor,0))}</b></p>${table(["Código","Trabajador","Concepto","Valor","Fecha","Acciones"],S.pagos.map(p=>({cells:[p.id,esc(trab(p.tr).nombre),esc(p.tipo),`<b style="color:var(--goldink)">${cop(p.valor)}</b>`,p.fecha,delBtn("pago",p.id,p.id)]})))}</section></div>`;
  return`<div class="stack"><div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab ${PTAB===t[0]?"on":""}" role="tab" aria-selected="${PTAB===t[0]}" data-act="ptab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>${body}</div>`};
 AFTER.personal=()=>{
  let f=$("#tf2");if(f)f.onsubmit=e=>{e.preventDefault();const f=e.target;if(!check(f,{nombre:v=>v.length<5?"Escribe nombre y apellido.":"",cargo:R.req,dep:R.req}))return;const t={id:nid("tr","TR-"),nombre:f.nombre.value.trim(),cargo:f.cargo.value.trim(),dep:f.dep.value.trim(),estado:"Activo",turno:f.turno.value};S.trab.push(t);save();toast(t.id+" registrado");rerender()};
@@ -257,16 +297,9 @@ AFTER.personal=()=>{
 /* ----- Presupuesto ----- */
 VIEWS.presupuesto=()=>{const ga=S.gastos.reduce((a,g)=>a+g.v,0),pa=S.pagos.reduce((a,p)=>a+p.valor,0),disp=S.presupuesto-ga-pa;
  return`<div class="stack"><section class="grid g3"><div class="card kpi"><div class="n" style="font-size:24px">${cop(S.presupuesto)}</div><div class="l">Presupuesto general</div></div><div class="card kpi"><div class="n" style="font-size:24px">${cop(ga+pa)}</div><div class="l">Gastos y nómina</div></div><div class="card kpi"><div class="n" style="font-size:24px;color:${disp<0?"var(--bad)":"var(--ok)"}">${cop(disp)}</div><div class="l">Fondos disponibles</div></div></section>
- <div class="grid g2" style="align-items:start"><section class="card"><h2>Registro de gastos</h2><p class="muted">Egresos por combustible, herramientas y mantenimiento de maquinaria.</p>${table(["Concepto","Detalle","Valor","Fecha"],S.gastos.map(g=>({cells:[esc(g.c),esc(g.d),cop(g.v),g.fecha]})))}
+ <div class="grid g2" style="align-items:start"><section class="card"><h2>Registro de gastos</h2><p class="muted">Egresos por combustible, herramientas y mantenimiento de maquinaria.</p>${table(["Concepto","Detalle","Valor","Fecha","Acciones"],S.gastos.map(g=>({cells:[esc(g.c),esc(g.d),cop(g.v),g.fecha,delBtn("gasto",g.id,g.id)]})))}
   <form id="gf" novalidate style="margin-top:12px"><div class="two">${field("c","Concepto",{opts:["Combustible","Herramientas","Mantenimiento","Otros"]})}${field("v","Valor (COP)",{ph:"Ej: 300000"})}</div>${field("d","Detalle",{ph:"Descripción breve"})}<div><button class="btn gold" type="submit">Añadir gasto</button></div></form></section>
- <section class="card"><h2>Novedades operativas</h2><p class="muted">Reportes del estado técnico de la mina.</p><div class="stack" style="gap:8px">${S.nov.map(n=>`<div class="callout" style="background:var(--badbg);color:var(--bad)"><b style="font-weight:600">${esc(n.t)}</b><span class="small">${n.fecha}</span></div>`).join("")}</div>
+ <section class="card"><h2>Novedades operativas</h2><p class="muted">Reportes del estado técnico de la mina.</p><div class="stack" style="gap:8px">${S.nov.map(n=>`<div class="callout" style="background:var(--badbg);color:var(--bad)"><b style="font-weight:600">${esc(n.t)}</b><span class="small">${n.fecha}</span><span>${delBtn("novedad",n.id,n.id)}</span></div>`).join("")}</div>
   <form id="nf" novalidate style="margin-top:12px">${field("t","Nueva novedad",{ph:"Ej: Falla en banda transportadora"})}<div><button class="btn dark" type="submit">Reportar</button></div></form></section></div></div>`};
 AFTER.presupuesto=()=>{let f=$("#gf");f.onsubmit=e=>{e.preventDefault();const f=e.target;if(!check(f,{v:R.pos,d:R.req}))return;S.gastos.unshift({id:nid("gas","GA-"),c:f.c.value,d:f.d.value.trim(),v:Math.round(fl(f.v.value)),fecha:today()});save();toast("Gasto registrado");rerender()};
  f=$("#nf");f.onsubmit=e=>{e.preventDefault();const f=e.target;if(!check(f,{t:R.req}))return;S.nov.unshift({id:nid("nov","NV-"),t:f.t.value.trim(),fecha:today()});save();toast("Novedad reportada");rerender()}};
-
-/* ----- Requisitos ----- */
-const RF=[["RF-01","Consultar información general de Oro Familiar.","inicio"],["RF-02","Mostrar información sobre los procesos relacionados con el oro.","oro"],["RF-03","Consultar los productos disponibles.","catalogo"],["RF-04","Mostrar nombre, categoría, quilates, precio y stock de los productos.","catalogo"],["RF-05","Consultar los servicios ofrecidos.","servicios"],["RF-06","Registrar información de los clientes.","solicitar"],["RF-07","Registrar solicitudes realizadas por los clientes.","solicitar"],["RF-08","Relacionar cada solicitud con un cliente y un servicio.","solicitar"],["RF-09","Registrar los productos asociados a una solicitud.","solicitar"],["RF-10","Registrar compras de oro asociadas a una solicitud.","compras"],["RF-11","Almacenar quilataje, peso y pureza del oro comprado.","compras"],["RF-12","Registrar el resultado de los procesos de refinación.","compras"],["RF-16","Consultar las etapas del proceso de transformación del oro.","oro"],["RF-17","Consultar las imágenes almacenadas en la galería.","galeria"],["RF-18","Consultar solicitudes según su estado.","solicitudes"],["RF-19","Consultar productos según su categoría.","catalogo"],["RF-20","Consultar precios, productos y existencias.","inventario"],
- ["RF-N01","Acceso por roles (Cliente, Vendedor, Trabajador, Administrador).","login"],["RF-N02","Registrar y consultar trabajadores.","personal"],["RF-N03","Horarios y asistencia diaria.","jornada"],["RF-N04","Pagos y bonificaciones del personal.","personal"],["RF-N05","Registro y consulta de producción de oro.","produccion"],["RF-N06","Presupuesto y registro de gastos.","presupuesto"],["RF-N07","Novedades operativas de la mina.","presupuesto"]];
-const RNF=[["RNF-01","Interfaz clara y fácil de utilizar.","Navegación única y formularios guiados"],["RNF-02","Adaptable a computadores, tabletas y móviles.","Diseño responsive con menú desplegable"],["RNF-03","Información organizada y consistente.","Un solo estado de datos compartido"],["RNF-04","Integridad referencial mediante claves foráneas.","Cliente, servicio, producto y compra enlazados por código (en el prototipo; se implementa en MySQL)"],["RNF-05","Formularios con validación de datos.","Validación en línea con mensajes"],["RNF-06","Identidad visual de Oro Familiar.","Paleta oscuro y dorado"],["RNF-07","Consultas eficientes.","Filtros por estado, categoría y quilataje"],["RNF-08","Estructura que facilite ampliaciones.","Módulos por rol y datos de ejemplo separados"],["RNF-09","Protección de información administrativa.","Rutas restringidas por rol (simulado)"]];
-VIEWS.requisitos=()=>`<div class="stack"><section class="card"><h2>Requerimientos funcionales</h2><p class="muted">Cada requisito enlaza con la pantalla donde se puede probar.</p>${table(["Código","Requerimiento","Pantalla"],RF.map(r=>({cells:[r[0]+(r[0].includes("N")?' <span class="badge b-info">Propuesto</span>':""),esc(r[1]),allowed(r[2])?`<a href="#/${r[2]}">${ROUTES[r[2]].n}</a>`:`${ROUTES[r[2]].n} <span class="muted small">(requiere rol)</span>`]})))}</section>
- <section class="card"><h2>Requerimientos no funcionales</h2>${table(["Código","Requerimiento","Cómo se cubre en el prototipo"],RNF.map(r=>({cells:[r[0],esc(r[1]),esc(r[2])]})))}</section></div>`;

@@ -26,3 +26,32 @@ const R={req:v=>v?"":"Este campo es obligatorio.",
  pos:v=>{const n=parseFloat(String(v).replace(",","."));return!v?"Este campo es obligatorio.":(isNaN(n)||n<=0)?"Debe ser mayor que 0.":""},
  pct:v=>{const n=parseFloat(String(v).replace(",","."));return!v?"Este campo es obligatorio.":(isNaN(n)||n<=0||n>100)?"Mayor que 0 y hasta 100.":""}};
 const fl=v=>parseFloat(String(v).replace(",","."));
+
+/* ============ quitar registros ============ */
+const isAdm=()=>!!SESSION&&SESSION.rol==="administrador";
+const delBtn=(k,id,lab,txt="Quitar")=>`<button class="btn sm danger" data-act="del" data-k="${k}" data-v="${esc(id)}" aria-label="${txt} ${esc(lab)}">${txt}</button>`;
+const delC=(k,id,lab)=>isAdm()?[delBtn(k,id,lab)]:[];
+const actCol=c=>isAdm()?[...c,"Acciones"]:c;
+const esRegistrado=id=>S.cuentas.some(c=>c.cl===id)||Object.values(USERS).some(u=>u.cl===id);
+const DEL={
+ producto:{t:"producto",get:id=>prod(id),nm:p=>p.id+" · "+p.nombre,
+  info:p=>{const n=S.solicitudes.filter(s=>s.ref===p.id&&s.estado!=="Finalizada").length;return"Tiene "+p.stock+" unidad(es) en stock."+(n?" Hay "+n+" solicitud(es) abiertas que lo usan.":"")},
+  rm:p=>{S.productos=S.productos.filter(x=>x.id!==p.id)}},
+ cliente:{t:"cliente",get:id=>S.clientes.find(c=>c.id===id),nm:c=>c.id+" · "+c.nombre,
+  info:c=>{const n=S.solicitudes.filter(s=>s.cl===c.id).length;return(n?"Tiene "+n+" solicitud(es) registradas; se conservan sin nombre de cliente. ":"")+(S.cuentas.some(x=>x.cl===c.id)?"También se elimina su cuenta de acceso.":"")},
+  rm:c=>{S.clientes=S.clientes.filter(x=>x.id!==c.id);S.cuentas=S.cuentas.filter(x=>x.cl!==c.id)}},
+ solicitud:{t:"solicitud",get:id=>S.solicitudes.find(s=>s.id===id),nm:s=>s.id+" · "+s.srv,
+  info:s=>{const c=S.compras.find(x=>x.sol===s.id);return c?"También se quita la compra "+c.id+" asociada.":""},
+  rm:s=>{S.solicitudes=S.solicitudes.filter(x=>x.id!==s.id);S.compras=S.compras.filter(x=>x.sol!==s.id)}},
+ compra:{t:"compra",get:id=>S.compras.find(c=>c.id===id),nm:c=>c.id+" · "+num(c.peso)+" g · "+c.k+"k",
+  info:c=>"La solicitud "+c.sol+" volverá a estado Pendiente.",
+  rm:c=>{S.compras=S.compras.filter(x=>x.id!==c.id);const s=S.solicitudes.find(x=>x.id===c.sol);if(s)s.estado="Pendiente"}},
+ lote:{t:"lote de producción",get:id=>S.lotes.find(l=>l.id===id),nm:l=>l.id+" · "+num(l.g,1)+" g",rm:l=>{S.lotes=S.lotes.filter(x=>x.id!==l.id)}},
+ trab:{t:"trabajador",get:id=>S.trab.find(t=>t.id===id),nm:t=>t.id+" · "+t.nombre,
+  info:t=>{const n=S.pagos.filter(p=>p.tr===t.id).length;return"Se quitan sus registros de asistencia."+(n?" Sus "+n+" pago(s) quedan registrados sin nombre.":"")},
+  rm:t=>{S.trab=S.trab.filter(x=>x.id!==t.id);S.asist=S.asist.filter(a=>a.tr!==t.id)}},
+ pago:{t:"pago",get:id=>S.pagos.find(p=>p.id===id),nm:p=>p.id+" · "+p.tipo+" · "+cop(p.valor),rm:p=>{S.pagos=S.pagos.filter(x=>x.id!==p.id)}},
+ gasto:{t:"gasto",get:id=>S.gastos.find(g=>g.id===id),nm:g=>g.id+" · "+g.c+" · "+cop(g.v),rm:g=>{S.gastos=S.gastos.filter(x=>x.id!==g.id)}},
+ novedad:{t:"novedad",get:id=>S.nov.find(n=>n.id===id),nm:n=>n.id+" · "+n.t,rm:n=>{S.nov=S.nov.filter(x=>x.id!==n.id)}},
+ red:{t:"enlace de red social",get:id=>REDES.find(r=>r.id===id&&S.redes[r.id]),nm:r=>r.n,rm:r=>{delete S.redes[r.id]}}};
+function canDel(k,it){if(isAdm())return true;return k==="solicitud"&&!!SESSION&&SESSION.rol==="cliente"&&it.cl===SESSION.cl&&it.estado==="Pendiente"}

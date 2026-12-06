@@ -25,7 +25,7 @@ function seed(){return{
  nov:[{id:"NV-001",t:"Cambio preventivo de mallas de cribado en Zona Alfa",fecha:"17/11/2026"},{id:"NV-002",t:"Corte de energía programado en procesamiento",fecha:"10/11/2026"}]}}
 let mem=null;
 function load(){try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}return mem||seed()}
-let S=load();
+let S=load();S.redes=S.redes||{};S.cuentas=S.cuentas||[];
 function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function nid(k,p,w=3){S.seq[k]++;return p+String(S.seq[k]).padStart(w,"0")}
 let SESSION=null;try{SESSION=JSON.parse(sessionStorage.getItem("yt_session")||"null")}catch(e){}

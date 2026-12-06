@@ -12,9 +12,11 @@ else if(a==="demo"){const u=USERS[v],f=$("#lf");f.correo.value=u.correo;f.pass.v
    if(n==="Finalizada"&&s.estado!=="Finalizada"&&s.srv==="Venta de oro"&&s.ref){const p=prod(s.ref);if(p){if(p.stock<(s.cant||1)){toast("Stock insuficiente de "+p.nombre+" para finalizar la venta.",true);return}p.stock-=(s.cant||1)}}
    s.estado=n;save();closeModal();toast(s.id+" → "+n);rerender()}
  else if(a==="cldet")clDetail(v);
- else if(a==="delprod"){if(SESSION.rol!=="administrador")return;const p=prod(v);if(!p)return;const n=S.solicitudes.filter(s=>s.ref===p.id&&s.estado!=="Finalizada"&&s.estado!=="Cancelada").length;
-  modal(`<h2 style="margin:0 0 6px">Quitar producto</h2><p class="muted">¿Quitar <b>${esc(p.id+" · "+p.nombre)}</b> (${p.stock} en stock) del inventario? Esta acción no se puede deshacer.</p>${n?`<div class="callout"><b>Atención</b>Hay ${n} solicitud(es) activa(s) que usan este producto.</div>`:""}<div class="row" style="margin-top:14px"><button class="btn gold" data-act="delprodok" data-v="${p.id}">Sí, quitar</button><button class="btn" data-close>Cancelar</button></div>`)}
- else if(a==="delprodok"){if(SESSION.rol!=="administrador")return;const i=S.productos.findIndex(x=>x.id===v);if(i<0)return;const p=S.productos.splice(i,1)[0];save();closeModal();toast(p.id+" quitado del inventario");rerender()}
+ else if(a==="del"){const k=el.dataset.k,d=DEL[k],it=d&&d.get(v);if(!it||!canDel(k,it))return;const inf=d.info?d.info(it):"";
+  modal(`<h2 style="margin:0 0 6px">¿Seguro que quieres quitar este ${d.t}?</h2><p style="margin:0 0 10px"><b>${esc(d.nm(it))}</b></p>${inf?`<div class="callout" style="margin-bottom:10px"><b>Ten en cuenta</b><span class="small">${esc(inf)}</span></div>`:""}<p class="muted small">Esta acción no se puede deshacer.</p><div class="row" style="margin-top:12px"><button class="btn danger" data-act="delok" data-k="${k}" data-v="${esc(v)}">Sí, quitar</button><button class="btn" data-close>Cancelar</button></div>`)}
+ else if(a==="delok"){const k=el.dataset.k,d=DEL[k],it=d&&d.get(v);if(!it||!canDel(k,it))return;const nm=d.nm(it);d.rm(it);save();closeModal();toast(nm+" quitado");rerender()}
+ else if(a==="delcuenta"){modal(`<h2 style="margin:0 0 6px">¿Seguro que quieres eliminar tu cuenta?</h2><p class="muted">Se elimina tu acceso a la plataforma. Tus solicitudes se conservan en Oro Familiar. Esta acción no se puede deshacer.</p><div class="row" style="margin-top:12px"><button class="btn danger" data-act="delcuentaok">Sí, eliminar mi cuenta</button><button class="btn" data-close>Cancelar</button></div>`)}
+ else if(a==="delcuentaok"){if(!SESSION||SESSION.rol!=="cliente")return;S.cuentas=S.cuentas.filter(c=>c.cl!==SESSION.cl);save();closeModal();setSession(null);toast("Tu cuenta fue eliminada");go("inicio")}
  else if(a==="stk"){const p=prod(v);p.stock=Math.max(0,p.stock+(+el.dataset.d));save();rerender()}
  else if(a==="prf"){PRF.k=v;rerender()}
  else if(a==="ptab"){PTAB=v;rerender()}
