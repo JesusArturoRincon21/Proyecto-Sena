@@ -12,6 +12,9 @@ else if(a==="demo"){const u=USERS[v],f=$("#lf");f.correo.value=u.correo;f.pass.v
    if(n==="Finalizada"&&s.estado!=="Finalizada"&&s.srv==="Venta de oro"&&s.ref){const p=prod(s.ref);if(p){if(p.stock<(s.cant||1)){toast("Stock insuficiente de "+p.nombre+" para finalizar la venta.",true);return}p.stock-=(s.cant||1)}}
    s.estado=n;save();closeModal();toast(s.id+" → "+n);rerender()}
  else if(a==="cldet")clDetail(v);
+ else if(a==="delprod"){if(SESSION.rol!=="administrador")return;const p=prod(v);if(!p)return;const n=S.solicitudes.filter(s=>s.ref===p.id&&s.estado!=="Finalizada"&&s.estado!=="Cancelada").length;
+  modal(`<h2 style="margin:0 0 6px">Quitar producto</h2><p class="muted">¿Quitar <b>${esc(p.id+" · "+p.nombre)}</b> (${p.stock} en stock) del inventario? Esta acción no se puede deshacer.</p>${n?`<div class="callout"><b>Atención</b>Hay ${n} solicitud(es) activa(s) que usan este producto.</div>`:""}<div class="row" style="margin-top:14px"><button class="btn gold" data-act="delprodok" data-v="${p.id}">Sí, quitar</button><button class="btn" data-close>Cancelar</button></div>`)}
+ else if(a==="delprodok"){if(SESSION.rol!=="administrador")return;const i=S.productos.findIndex(x=>x.id===v);if(i<0)return;const p=S.productos.splice(i,1)[0];save();closeModal();toast(p.id+" quitado del inventario");rerender()}
  else if(a==="stk"){const p=prod(v);p.stock=Math.max(0,p.stock+(+el.dataset.d));save();rerender()}
  else if(a==="prf"){PRF.k=v;rerender()}
  else if(a==="ptab"){PTAB=v;rerender()}
