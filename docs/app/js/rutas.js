@@ -7,7 +7,7 @@ const ROUTES={
  servicios:{t:"Servicios",rf:"RF-05 · Servicios de Oro Familiar",ic:"tool",n:"Servicios",g:"Público",r:ALL},
  galeria:{t:"Galería",rf:"RF-17 · Nuestro entorno y procesos",ic:"img",n:"Galería",g:"Público",r:ALL},
  solicitar:{t:"Solicitar servicio",rf:"RF-06 · RF-07 · RF-08 · RF-09",ic:"mail",n:"Solicitar / Contacto",g:"Público",r:ALL},
- login:{t:"Iniciar sesión",rf:"RF-N01 · RNF-09 · Acceso por roles",ic:"lock",n:"Iniciar sesión",g:"Cuenta",r:"anon"},
+ login:{t:"Iniciar sesión",rf:"RF-N01 · RF-06 · RNF-09 · Acceso por roles y registro de clientes",ic:"lock",n:"Iniciar sesión",g:"Cuenta",r:"anon"},
  cuenta:{t:"Mi cuenta",rf:"RF-18 · Mis solicitudes",ic:"user",n:"Mi cuenta",g:"Mi espacio",r:["cliente"]},
  resumen:{t:"Resumen",rf:"Vista general de la operación",ic:"chart",n:"Resumen",g:"Administración",r:["vendedor","administrador","trabajador"]},
  solicitudes:{t:"Solicitudes",rf:"RF-07 · RF-08 · RF-09 · RF-18 · Consulta por estado",ic:"file",n:"Solicitudes",g:"Administración",r:["vendedor","administrador"]},
@@ -30,7 +30,7 @@ function nav(){
  if(SESSION)h+=`<button class="nav" data-act="logout">${ico("out")}<span>Cerrar sesión</span></button>`;
  h+=`<div class="sfoot">Yesid's Treasure · Proyecto SENA<br><b>sir_golden · Datos de ejemplo</b><br>17 RF + 9 RNF + 7 adicionales</div>`;
  $("#side").innerHTML=h}
-function userChip(){$("#user").innerHTML=SESSION?`<span class="chip">${ico("user")}${esc(ROLE_LABEL[SESSION.rol])} · ${esc(SESSION.nombre)}</span>`:`<a class="chip" href="#/login">${ico("lock")}Iniciar sesión</a>`}
+function userChip(){$("#user").innerHTML=SESSION?`<span class="chip">${ico("user")}${esc(ROLE_LABEL[SESSION.rol])} · ${esc(SESSION.nombre)}</span>`:CUR==="login"?"":`<a class="chip" href="#/login">${ico("lock")}Iniciar sesión</a>`}
 let CUR="inicio";
 function route(){
  let r=(location.hash.replace(/^#\/?/,"").split("?")[0])||"inicio";
@@ -39,7 +39,7 @@ function route(){
   if(r==="login"&&SESSION){r=defaultHome()}
   else{ if(!SESSION){PENDING=r;r="login";toast("Acceso restringido: inicia sesión con un rol autorizado.",true)} else{toast("Tu rol no tiene acceso a esa sección.",true);r=defaultHome()}}
   history.replaceState(null,"","#/"+r)}
- CUR=r;const d=ROUTES[r];
+ CUR=r;if(r!=="login")AMODE="login";const d=ROUTES[r];
  $("#ttl").textContent=d.t;$("#rf").textContent=d.rf;document.title=d.t+" · Yesid's Treasure";
  nav();userChip();$("#side").classList.remove("open");
  $("#app").innerHTML=VIEWS[r]();AFTER[r]&&AFTER[r]();

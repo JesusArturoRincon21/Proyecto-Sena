@@ -110,6 +110,15 @@ dl{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;margin:12px 0}dt{co
  header h1{font-size:18px}dl{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.auth{display:grid;grid-template-columns:minmax(260px,5fr) 6fr;max-width:980px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.auth-brand{background:var(--dark);color:#fff;padding:32px 28px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.auth-brand>img:first-child{width:72px;height:72px;border-radius:50%}.auth-brand h2{margin:0;font-size:24px}.auth-brand p{margin:0;color:var(--nav)}
+.auth-photo{margin-top:auto;width:100%;border-radius:10px;aspect-ratio:4/3;object-fit:cover}
+.auth-form{padding:32px 36px;display:flex;flex-direction:column;gap:14px}.auth-form h2{margin:0;font-size:24px}.auth-form>.muted{margin:0}
+.pw{position:relative}.pw input{padding-right:84px}.pwt{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--goldink);font-weight:700;font-size:12px;cursor:pointer;padding:6px 8px}
+.linkbtn{border:0;background:none;color:var(--goldink);font-weight:700;cursor:pointer;padding:0;font:inherit;text-decoration:underline}.linkbtn.small{font-size:12px}
+.demo{border:1px dashed var(--line);border-radius:10px;padding:10px 14px}.demo summary{cursor:pointer;font-weight:700;font-size:13px}.demo .tabs{margin-top:8px}
+@media(max-width:900px){.auth{grid-template-columns:1fr}.auth-photo{display:none}.auth-brand{flex-direction:row;align-items:center;padding:18px 20px}.auth-brand p{display:none}.auth-brand>img:first-child{width:48px;height:48px}.auth-brand h2{font-size:18px}.auth-form{padding:22px 20px}}
 </style>
 </head>
 <body>
@@ -237,7 +246,7 @@ const ROUTES={
  servicios:{t:"Servicios",rf:"RF-05 · Servicios de Oro Familiar",ic:"tool",n:"Servicios",g:"Público",r:ALL},
  galeria:{t:"Galería",rf:"RF-17 · Nuestro entorno y procesos",ic:"img",n:"Galería",g:"Público",r:ALL},
  solicitar:{t:"Solicitar servicio",rf:"RF-06 · RF-07 · RF-08 · RF-09",ic:"mail",n:"Solicitar / Contacto",g:"Público",r:ALL},
- login:{t:"Iniciar sesión",rf:"RF-N01 · RNF-09 · Acceso por roles",ic:"lock",n:"Iniciar sesión",g:"Cuenta",r:"anon"},
+ login:{t:"Iniciar sesión",rf:"RF-N01 · RF-06 · RNF-09 · Acceso por roles y registro de clientes",ic:"lock",n:"Iniciar sesión",g:"Cuenta",r:"anon"},
  cuenta:{t:"Mi cuenta",rf:"RF-18 · Mis solicitudes",ic:"user",n:"Mi cuenta",g:"Mi espacio",r:["cliente"]},
  resumen:{t:"Resumen",rf:"Vista general de la operación",ic:"chart",n:"Resumen",g:"Administración",r:["vendedor","administrador","trabajador"]},
  solicitudes:{t:"Solicitudes",rf:"RF-07 · RF-08 · RF-09 · RF-18 · Consulta por estado",ic:"file",n:"Solicitudes",g:"Administración",r:["vendedor","administrador"]},
@@ -260,7 +269,7 @@ function nav(){
  if(SESSION)h+=`<button class="nav" data-act="logout">${ico("out")}<span>Cerrar sesión</span></button>`;
  h+=`<div class="sfoot">Yesid's Treasure · Proyecto SENA<br><b>sir_golden · Datos de ejemplo</b><br>17 RF + 9 RNF + 7 adicionales</div>`;
  $("#side").innerHTML=h}
-function userChip(){$("#user").innerHTML=SESSION?`<span class="chip">${ico("user")}${esc(ROLE_LABEL[SESSION.rol])} · ${esc(SESSION.nombre)}</span>`:`<a class="chip" href="#/login">${ico("lock")}Iniciar sesión</a>`}
+function userChip(){$("#user").innerHTML=SESSION?`<span class="chip">${ico("user")}${esc(ROLE_LABEL[SESSION.rol])} · ${esc(SESSION.nombre)}</span>`:CUR==="login"?"":`<a class="chip" href="#/login">${ico("lock")}Iniciar sesión</a>`}
 let CUR="inicio";
 function route(){
  let r=(location.hash.replace(/^#\/?/,"").split("?")[0])||"inicio";
@@ -269,7 +278,7 @@ function route(){
   if(r==="login"&&SESSION){r=defaultHome()}
   else{ if(!SESSION){PENDING=r;r="login";toast("Acceso restringido: inicia sesión con un rol autorizado.",true)} else{toast("Tu rol no tiene acceso a esa sección.",true);r=defaultHome()}}
   history.replaceState(null,"","#/"+r)}
- CUR=r;const d=ROUTES[r];
+ CUR=r;if(r!=="login")AMODE="login";const d=ROUTES[r];
  $("#ttl").textContent=d.t;$("#rf").textContent=d.rf;document.title=d.t+" · Yesid's Treasure";
  nav();userChip();$("#side").classList.remove("open");
  $("#app").innerHTML=VIEWS[r]();AFTER[r]&&AFTER[r]();
@@ -392,17 +401,51 @@ AFTER.solicitar=()=>{
   `<div><b>${s.id}</b> · ${esc(s.srv)} · ${s.fecha}</div><div class="tl">${ESTADOS.map((e,i)=>`<div class="${i<=ESTADOS.indexOf(s.estado)?"on":""}">${e}</div>`).join("")}</div>`}};
 
 /* ----- Login ----- */
-let LROL="cliente";
-VIEWS.login=()=>{const u=USERS[LROL];return`<div class="stack" style="max-width:860px"><section class="card"><h2>Inicia sesión</h2><p class="muted">Selecciona tu rol para explorar su espacio. Acceso de demostración con datos de ejemplo.</p>
- <div class="tabs" role="group" aria-label="Rol" style="margin:12px 0 16px">${Object.keys(USERS).map(r=>`<button class="tab ${r===LROL?"on":""}" data-act="rol" data-v="${r}" aria-pressed="${r===LROL}">${ROLE_LABEL[r]}</button>`).join("")}</div>
- <form id="lf" novalidate><div class="two">${field("correo","Correo electrónico",{type:"email",val:u.correo,hint:"Introduce un correo con formato válido."})}${field("pass","Contraseña",{type:"password",val:"Oro12345",hint:"Mínimo 8 caracteres."})}</div>
- <div class="row"><button class="btn gold" type="submit">Entrar como ${ROLE_LABEL[LROL]}</button><button class="btn" type="button" data-act="badlogin">Probar credenciales inválidas</button></div>
- <p class="muted small" style="margin:0">Demostración: correo del rol elegido y cualquier contraseña de 8 o más caracteres. No compartas credenciales reales.</p></form></section>
- <section class="callout"><b>Acceso de ${ROLE_LABEL[LROL]}</b>${u.desc}</section></div>`};
-AFTER.login=()=>{const f=$("#lf");f.onsubmit=e=>{e.preventDefault();
- if(!check(f,{correo:R.email,pass:v=>v.length<8?"Mínimo 8 caracteres.":""}))return;
- const u=USERS[LROL];if(f.correo.value.trim().toLowerCase()!==u.correo){setErr(f,"correo","Credenciales inválidas para el rol "+ROLE_LABEL[LROL]+".");toast("Acceso inválido: revisa el correo y el rol.",true);return}
- setSession({rol:LROL,nombre:u.nombre,cl:u.cl,tr:u.tr});toast("Bienvenido/a, "+u.nombre);const to=PENDING&&allowed(PENDING)?PENDING:defaultHome();PENDING=null;go(to)}};
+/* ----- Login y registro ----- */
+let AMODE="login";
+const PW_RULE=v=>v.length<8?"Mínimo 8 caracteres.":(!/[A-Za-z]/.test(v)||!/\d/.test(v))?"Usa letras y al menos un número.":"";
+const CAN_HASH=!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
+async function hashPw(pw,salt){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pw));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")}
+function rndSalt(){const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,"0")).join("")}
+const demoUser=c=>Object.entries(USERS).find(([r,u])=>u.correo===c);
+const cuentaDe=c=>(S.cuentas||[]).find(x=>x.correo===c);
+function loginForm(){return`<form id="lf" novalidate>${field("correo","Correo electrónico",{type:"email",ph:"nombre@correo.com",attrs:'autocomplete="username"'})}
+ <div class="f" data-f="pass"><label for="pass">Contraseña *</label><div class="pw"><input id="pass" name="pass" type="password" autocomplete="current-password" placeholder="Tu contraseña"><button type="button" class="pwt" data-act="togglepw" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></div><span class="e" aria-live="polite"></span></div>
+ <div><button type="button" class="linkbtn small" data-act="forgot">¿Olvidaste tu contraseña?</button></div>
+ <button class="btn gold" type="submit" style="width:100%">Entrar</button></form>
+ <p class="small" style="text-align:center;margin:0">¿Eres cliente nuevo? <button type="button" class="linkbtn" data-act="authmode" data-v="registro">Crear cuenta</button></p>
+ <details class="demo"><summary>Cuentas de demostración</summary><p class="muted small" style="margin:8px 0 0">Toca una para rellenar el formulario. La contraseña de ejemplo es <b>Oro12345</b>.</p><div class="tabs">${Object.keys(USERS).map(r=>`<button type="button" class="tab" data-act="demo" data-v="${r}">${ROLE_LABEL[r]}</button>`).join("")}</div></details>`}
+function registerForm(){return`<form id="rg" novalidate>${field("nombre","Nombre completo",{ph:"Nombre y apellidos"})}
+ <div class="two">${field("doc","Documento",{ph:"Solo números"})}${field("tel","Teléfono",{type:"tel",ph:"3001234567"})}</div>
+ ${field("correo","Correo electrónico",{type:"email",ph:"nombre@correo.com"})}
+ <div class="two">${field("pass","Contraseña",{type:"password",hint:"Mínimo 8 caracteres, con letras y un número.",attrs:'autocomplete="new-password"'})}${field("pass2","Confirmar contraseña",{type:"password",attrs:'autocomplete="new-password"'})}</div>
+ <div class="f" data-f="acepto"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input id="acepto" name="acepto" type="checkbox" style="width:auto;margin-top:3px"><span>Autorizo el tratamiento de mis datos personales para gestionar mis solicitudes con Oro Familiar.</span></label><span class="e" aria-live="polite"></span></div>
+ <button class="btn gold" type="submit" style="width:100%">Crear cuenta</button></form>
+ <p class="small" style="text-align:center;margin:0">¿Ya tienes cuenta? <button type="button" class="linkbtn" data-act="authmode" data-v="login">Inicia sesión</button></p>`}
+VIEWS.login=()=>{const reg=AMODE==="registro";return`<div class="auth"><aside class="auth-brand"><img src="${LOGO}" alt="Logo de Yesid's Treasure"><h2>Yesid's Treasure</h2><p>Oro Familiar · compra, venta y refinación de oro.</p><img class="auth-photo" src="${GAL[1]}" alt="Molino de bolas de la planta"></aside>
+ <section class="auth-form"><h2>${reg?"Crea tu cuenta":"Bienvenido"}</h2><p class="muted">${reg?"Regístrate como cliente para seguir el estado de tus solicitudes.":"Ingresa con tu correo y contraseña."}</p>${reg?registerForm():loginForm()}</section></div>`};
+AFTER.login=()=>{const f=$("#lf"),g=$("#rg");
+ if(f)f.onsubmit=async e=>{e.preventDefault();
+  if(!check(f,{correo:R.email,pass:v=>v?"":"Este campo es obligatorio."}))return;
+  const correo=f.correo.value.trim().toLowerCase(),pw=f.pass.value,btn=f.querySelector("button[type=submit]");
+  btn.disabled=true;btn.textContent="Entrando…";let user=null;const d=demoUser(correo);
+  if(d){if(pw.length>=8)user={rol:d[0],nombre:d[1].nombre,cl:d[1].cl,tr:d[1].tr}}
+  else{const c=cuentaDe(correo);if(c&&CAN_HASH&&await hashPw(pw,c.salt)===c.hash)user={rol:"cliente",nombre:c.nombre,cl:c.cl}}
+  btn.disabled=false;btn.textContent="Entrar";
+  if(!user){setErr(f,"pass","Correo o contraseña incorrectos.");toast("Acceso inválido: revisa tus datos.",true);return}
+  setSession(user);toast("Bienvenido/a, "+user.nombre);const to=PENDING&&allowed(PENDING)?PENDING:defaultHome();PENDING=null;go(to)};
+ if(g)g.onsubmit=async e=>{e.preventDefault();
+  if(!check(g,{nombre:v=>v.length<5?"Escribe nombre y apellido.":"",doc:R.doc,tel:R.tel,
+   correo:v=>R.email(v)||((demoUser(v.toLowerCase())||cuentaDe(v.toLowerCase()))?"Ese correo ya tiene una cuenta.":""),
+   pass:v=>v?PW_RULE(v):"Este campo es obligatorio.",pass2:v=>v!==g.pass.value?"Las contraseñas no coinciden.":"",
+   acepto:(v,el)=>el.checked?"":"Debes autorizar el tratamiento de datos."}))return;
+  if(!CAN_HASH){toast("Este navegador no permite crear cuentas seguras. Ábrelo en Chrome, Edge o Firefox.",true);return}
+  const correo=g.correo.value.trim().toLowerCase(),doc=g.doc.value.trim();
+  let c=S.clientes.find(x=>x.doc===doc);
+  if(c&&String(c.correo).toLowerCase()!==correo){setErr(g,"doc","Ese documento ya está registrado con otro correo.");g.doc.focus();return}
+  if(!c){c={id:nid("cl","CL-"),nombre:g.nombre.value.trim(),doc,correo,tel:g.tel.value.trim()};S.clientes.push(c)}
+  const salt=rndSalt();(S.cuentas=S.cuentas||[]).push({correo,nombre:c.nombre,cl:c.id,salt,hash:await hashPw(g.pass.value,salt)});save();
+  setSession({rol:"cliente",nombre:c.nombre,cl:c.id});toast("Cuenta creada. ¡Bienvenido/a, "+c.nombre+"!");go("cuenta")}};
 
 /* ----- Cliente ----- */
 VIEWS.cuenta=()=>{const me=SESSION.cl;const ss=S.solicitudes.filter(s=>s.cl===me);
@@ -530,8 +573,10 @@ VIEWS.requisitos=()=>`<div class="stack"><section class="card"><h2>Requerimiento
 /* ============ eventos globales ============ */
 document.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act,v=el.dataset.v;
  if(a==="cat"){CATF=v;rerender()}
- else if(a==="rol"){LROL=v;rerender()}
- else if(a==="badlogin"){const f=$("#lf");f.correo.value="alguien@mal.com";f.pass.value="ClaveIncorrecta1";f.requestSubmit()}
+ else if(a==="demo"){const u=USERS[v],f=$("#lf");f.correo.value=u.correo;f.pass.value="Oro12345";setErr(f,"correo","");setErr(f,"pass","");f.pass.focus()}
+ else if(a==="togglepw"){const i=el.parentElement.querySelector("input"),show=i.type==="password";i.type=show?"text":"password";el.textContent=show?"Ocultar":"Mostrar";el.setAttribute("aria-pressed",String(show));el.setAttribute("aria-label",show?"Ocultar contraseña":"Mostrar contraseña")}
+ else if(a==="authmode"){AMODE=v;rerender()}
+ else if(a==="forgot")modal(`<h2 style="margin:0 0 6px">Recuperar contraseña</h2><p class="muted">Cuando el servidor esté activo enviaremos un enlace a tu correo. En esta versión de demostración no se envían correos: usa una cuenta de demostración o crea una cuenta nueva.</p><div class="row"><button class="btn gold" data-close>Entendido</button></div>`);
  else if(a==="logout"){setSession(null);toast("Sesión cerrada");go("inicio")}
  else if(a==="solfil"){SOLFIL=v;rerender()}
  else if(a==="soldet")solDetail(v);

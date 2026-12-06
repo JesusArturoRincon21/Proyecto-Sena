@@ -1,8 +1,10 @@
 /* ============ eventos globales ============ */
 document.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act,v=el.dataset.v;
  if(a==="cat"){CATF=v;rerender()}
- else if(a==="rol"){LROL=v;rerender()}
- else if(a==="badlogin"){const f=$("#lf");f.correo.value="alguien@mal.com";f.pass.value="ClaveIncorrecta1";f.requestSubmit()}
+else if(a==="demo"){const u=USERS[v],f=$("#lf");f.correo.value=u.correo;f.pass.value="Oro12345";setErr(f,"correo","");setErr(f,"pass","");f.pass.focus()}
+ else if(a==="togglepw"){const i=el.parentElement.querySelector("input"),show=i.type==="password";i.type=show?"text":"password";el.textContent=show?"Ocultar":"Mostrar";el.setAttribute("aria-pressed",String(show));el.setAttribute("aria-label",show?"Ocultar contraseña":"Mostrar contraseña")}
+ else if(a==="authmode"){AMODE=v;rerender()}
+ else if(a==="forgot")modal(`<h2 style="margin:0 0 6px">Recuperar contraseña</h2><p class="muted">Cuando el servidor esté activo enviaremos un enlace a tu correo. En esta versión de demostración no se envían correos: usa una cuenta de demostración o crea una cuenta nueva.</p><div class="row"><button class="btn gold" data-close>Entendido</button></div>`);
  else if(a==="logout"){setSession(null);toast("Sesión cerrada");go("inicio")}
  else if(a==="solfil"){SOLFIL=v;rerender()}
  else if(a==="soldet")solDetail(v);

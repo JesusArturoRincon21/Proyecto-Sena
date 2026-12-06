@@ -102,18 +102,51 @@ AFTER.solicitar=()=>{
   $("#tres").innerHTML=!s?`<div class="callout" style="background:var(--badbg);color:var(--bad)">No encontramos la solicitud «${esc(id)||"—"}».</div>`:
   `<div><b>${s.id}</b> · ${esc(s.srv)} · ${s.fecha}</div><div class="tl">${ESTADOS.map((e,i)=>`<div class="${i<=ESTADOS.indexOf(s.estado)?"on":""}">${e}</div>`).join("")}</div>`}};
 
-/* ----- Login ----- */
-let LROL="cliente";
-VIEWS.login=()=>{const u=USERS[LROL];return`<div class="stack" style="max-width:860px"><section class="card"><h2>Inicia sesión</h2><p class="muted">Selecciona tu rol para explorar su espacio. Acceso de demostración con datos de ejemplo.</p>
- <div class="tabs" role="group" aria-label="Rol" style="margin:12px 0 16px">${Object.keys(USERS).map(r=>`<button class="tab ${r===LROL?"on":""}" data-act="rol" data-v="${r}" aria-pressed="${r===LROL}">${ROLE_LABEL[r]}</button>`).join("")}</div>
- <form id="lf" novalidate><div class="two">${field("correo","Correo electrónico",{type:"email",val:u.correo,hint:"Introduce un correo con formato válido."})}${field("pass","Contraseña",{type:"password",val:"Oro12345",hint:"Mínimo 8 caracteres."})}</div>
- <div class="row"><button class="btn gold" type="submit">Entrar como ${ROLE_LABEL[LROL]}</button><button class="btn" type="button" data-act="badlogin">Probar credenciales inválidas</button></div>
- <p class="muted small" style="margin:0">Demostración: correo del rol elegido y cualquier contraseña de 8 o más caracteres. No compartas credenciales reales.</p></form></section>
- <section class="callout"><b>Acceso de ${ROLE_LABEL[LROL]}</b>${u.desc}</section></div>`};
-AFTER.login=()=>{const f=$("#lf");f.onsubmit=e=>{e.preventDefault();
- if(!check(f,{correo:R.email,pass:v=>v.length<8?"Mínimo 8 caracteres.":""}))return;
- const u=USERS[LROL];if(f.correo.value.trim().toLowerCase()!==u.correo){setErr(f,"correo","Credenciales inválidas para el rol "+ROLE_LABEL[LROL]+".");toast("Acceso inválido: revisa el correo y el rol.",true);return}
- setSession({rol:LROL,nombre:u.nombre,cl:u.cl,tr:u.tr});toast("Bienvenido/a, "+u.nombre);const to=PENDING&&allowed(PENDING)?PENDING:defaultHome();PENDING=null;go(to)}};
+/* ----- Login y registro ----- */
+let AMODE="login";
+const PW_RULE=v=>v.length<8?"Mínimo 8 caracteres.":(!/[A-Za-z]/.test(v)||!/\d/.test(v))?"Usa letras y al menos un número.":"";
+const CAN_HASH=!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
+async function hashPw(pw,salt){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pw));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")}
+function rndSalt(){const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,"0")).join("")}
+const demoUser=c=>Object.entries(USERS).find(([r,u])=>u.correo===c);
+const cuentaDe=c=>(S.cuentas||[]).find(x=>x.correo===c);
+function loginForm(){return`<form id="lf" novalidate>${field("correo","Correo electrónico",{type:"email",ph:"nombre@correo.com",attrs:'autocomplete="username"'})}
+ <div class="f" data-f="pass"><label for="pass">Contraseña *</label><div class="pw"><input id="pass" name="pass" type="password" autocomplete="current-password" placeholder="Tu contraseña"><button type="button" class="pwt" data-act="togglepw" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></div><span class="e" aria-live="polite"></span></div>
+ <div><button type="button" class="linkbtn small" data-act="forgot">¿Olvidaste tu contraseña?</button></div>
+ <button class="btn gold" type="submit" style="width:100%">Entrar</button></form>
+ <p class="small" style="text-align:center;margin:0">¿Eres cliente nuevo? <button type="button" class="linkbtn" data-act="authmode" data-v="registro">Crear cuenta</button></p>
+ <details class="demo"><summary>Cuentas de demostración</summary><p class="muted small" style="margin:8px 0 0">Toca una para rellenar el formulario. La contraseña de ejemplo es <b>Oro12345</b>.</p><div class="tabs">${Object.keys(USERS).map(r=>`<button type="button" class="tab" data-act="demo" data-v="${r}">${ROLE_LABEL[r]}</button>`).join("")}</div></details>`}
+function registerForm(){return`<form id="rg" novalidate>${field("nombre","Nombre completo",{ph:"Nombre y apellidos"})}
+ <div class="two">${field("doc","Documento",{ph:"Solo números"})}${field("tel","Teléfono",{type:"tel",ph:"3001234567"})}</div>
+ ${field("correo","Correo electrónico",{type:"email",ph:"nombre@correo.com"})}
+ <div class="two">${field("pass","Contraseña",{type:"password",hint:"Mínimo 8 caracteres, con letras y un número.",attrs:'autocomplete="new-password"'})}${field("pass2","Confirmar contraseña",{type:"password",attrs:'autocomplete="new-password"'})}</div>
+ <div class="f" data-f="acepto"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input id="acepto" name="acepto" type="checkbox" style="width:auto;margin-top:3px"><span>Autorizo el tratamiento de mis datos personales para gestionar mis solicitudes con Oro Familiar.</span></label><span class="e" aria-live="polite"></span></div>
+ <button class="btn gold" type="submit" style="width:100%">Crear cuenta</button></form>
+ <p class="small" style="text-align:center;margin:0">¿Ya tienes cuenta? <button type="button" class="linkbtn" data-act="authmode" data-v="login">Inicia sesión</button></p>`}
+VIEWS.login=()=>{const reg=AMODE==="registro";return`<div class="auth"><aside class="auth-brand"><img src="img/logo.png" alt="Logo de Yesid's Treasure"><h2>Yesid's Treasure</h2><p>Oro Familiar · compra, venta y refinación de oro.</p><img class="auth-photo" src="${GAL[1]}" alt="Molino de bolas de la planta"></aside>
+ <section class="auth-form"><h2>${reg?"Crea tu cuenta":"Bienvenido"}</h2><p class="muted">${reg?"Regístrate como cliente para seguir el estado de tus solicitudes.":"Ingresa con tu correo y contraseña."}</p>${reg?registerForm():loginForm()}</section></div>`};
+AFTER.login=()=>{const f=$("#lf"),g=$("#rg");
+ if(f)f.onsubmit=async e=>{e.preventDefault();
+  if(!check(f,{correo:R.email,pass:v=>v?"":"Este campo es obligatorio."}))return;
+  const correo=f.correo.value.trim().toLowerCase(),pw=f.pass.value,btn=f.querySelector("button[type=submit]");
+  btn.disabled=true;btn.textContent="Entrando…";let user=null;const d=demoUser(correo);
+  if(d){if(pw.length>=8)user={rol:d[0],nombre:d[1].nombre,cl:d[1].cl,tr:d[1].tr}}
+  else{const c=cuentaDe(correo);if(c&&CAN_HASH&&await hashPw(pw,c.salt)===c.hash)user={rol:"cliente",nombre:c.nombre,cl:c.cl}}
+  btn.disabled=false;btn.textContent="Entrar";
+  if(!user){setErr(f,"pass","Correo o contraseña incorrectos.");toast("Acceso inválido: revisa tus datos.",true);return}
+  setSession(user);toast("Bienvenido/a, "+user.nombre);const to=PENDING&&allowed(PENDING)?PENDING:defaultHome();PENDING=null;go(to)};
+ if(g)g.onsubmit=async e=>{e.preventDefault();
+  if(!check(g,{nombre:v=>v.length<5?"Escribe nombre y apellido.":"",doc:R.doc,tel:R.tel,
+   correo:v=>R.email(v)||((demoUser(v.toLowerCase())||cuentaDe(v.toLowerCase()))?"Ese correo ya tiene una cuenta.":""),
+   pass:v=>v?PW_RULE(v):"Este campo es obligatorio.",pass2:v=>v!==g.pass.value?"Las contraseñas no coinciden.":"",
+   acepto:(v,el)=>el.checked?"":"Debes autorizar el tratamiento de datos."}))return;
+  if(!CAN_HASH){toast("Este navegador no permite crear cuentas seguras. Ábrelo en Chrome, Edge o Firefox.",true);return}
+  const correo=g.correo.value.trim().toLowerCase(),doc=g.doc.value.trim();
+  let c=S.clientes.find(x=>x.doc===doc);
+  if(c&&String(c.correo).toLowerCase()!==correo){setErr(g,"doc","Ese documento ya está registrado con otro correo.");g.doc.focus();return}
+  if(!c){c={id:nid("cl","CL-"),nombre:g.nombre.value.trim(),doc,correo,tel:g.tel.value.trim()};S.clientes.push(c)}
+  const salt=rndSalt();(S.cuentas=S.cuentas||[]).push({correo,nombre:c.nombre,cl:c.id,salt,hash:await hashPw(g.pass.value,salt)});save();
+  setSession({rol:"cliente",nombre:c.nombre,cl:c.id});toast("Cuenta creada. ¡Bienvenido/a, "+c.nombre+"!");go("cuenta")}};
 
 /* ----- Cliente ----- */
 VIEWS.cuenta=()=>{const me=SESSION.cl;const ss=S.solicitudes.filter(s=>s.cl===me);
