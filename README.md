@@ -4,7 +4,7 @@ Plataforma web para la compra, venta y refinación de oro del negocio familiar *
 
 ## 🔗 Enlaces
 
-- 🌐 **Plataforma en vivo:** https://jesusarturorincon21.github.io/Proyecto-Sena/app/?v=20261207
+- 🌐 **Plataforma en vivo:** https://jesusarturorincon21.github.io/Proyecto-Sena/app/?v=20261208
 - 🏠 **Portada del proyecto:** https://jesusarturorincon21.github.io/Proyecto-Sena/
 - 📊 **Presentación (pitch):** https://jesusarturorincon21.github.io/Proyecto-Sena/presentacion/Yesids_Treasure_Pitch.pdf
 
@@ -30,12 +30,12 @@ Plataforma web para la compra, venta y refinación de oro del negocio familiar *
 docs/
 ├── index.html          # Portada
 ├── app/                # Plataforma interactiva
-│   ├── index.html
+│   ├── index.html      # Plataforma en un solo archivo (fotos y videos incluidos)
+│   ├── modular.html    # Misma plataforma con el código separado
 │   ├── css/
 │   ├── js/
 │   ├── img/
-│   ├── video/          # Videos del proceso
-│   └── completo.html   # Versión en un solo archivo (videos incluidos)
+│   └── video/          # Videos del proceso
 └── presentacion/       # Pitch en PDF y PowerPoint
 ```
 
