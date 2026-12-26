@@ -34,7 +34,7 @@ header .rf{font-size:12px;color:var(--muted);margin-top:2px}
 .sp{flex:1}
 .chip{display:inline-flex;align-items:center;gap:8px;background:var(--pale);color:var(--goldink);font-weight:700;font-size:12px;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;text-decoration:none}
 .chip svg{width:16px;height:16px}
-main{padding:28px 32px 56px;max-width:1280px;width:100%}
+main{padding:24px 32px 48px;max-width:1560px;width:100%;margin:0 auto}
 .stack{display:flex;flex-direction:column;gap:20px}
 .grid{display:grid;gap:16px}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -123,6 +123,13 @@ dl{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;margin:12px 0}dt{co
 .prof{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.avatar{width:64px;height:64px;border-radius:50%;background:var(--gold);color:#12121c;display:grid;place-items:center;font-weight:800;font-size:22px}
 .social{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.sico{width:44px;height:44px;border-radius:12px;color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px}
 a.lnk{text-decoration:none;color:inherit}a.lnk:hover{border-color:var(--gold)}
+.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:20px;align-items:start}
+.pcard>div:last-child{margin-top:auto;padding-top:6px}.g3>.pcard,.g4>.pcard{height:100%}
+.demo-list{display:grid;gap:8px;margin-top:10px}.demo-list>div{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center}.demo-list .tab{width:100%}
+@media(max-width:1200px){.split{grid-template-columns:1fr}}
+@media(max-width:900px){.demo-list>div{grid-template-columns:1fr;gap:4px}}
+main,.stack>*,.grid>*,.split>*{min-width:0}
+@media(max-width:900px){.g2,.g3,.g4,.split{grid-template-columns:minmax(0,1fr)}}
 
 </style>
 </head>
@@ -284,11 +291,11 @@ const ROUTES={
  login:{t:"Iniciar sesión",rf:"Ingresa o crea tu cuenta de cliente",ic:"lock",n:"Iniciar sesión",g:"Cuenta",r:"anon"},
  cuenta:{t:"Mis solicitudes",rf:"Consulta el estado de tus solicitudes",ic:"file",n:"Mis solicitudes",g:"Mi espacio",r:["cliente"]},
  perfil:{t:"Mi perfil",rf:"Tus datos de cliente registrado",ic:"user",n:"Mi perfil",g:"Mi espacio",r:["cliente"]},
- resumen:{t:"Resumen",rf:"Vista general de la operación",ic:"chart",n:"Resumen",g:"Administración",r:["vendedor","administrador","trabajador"]},
- solicitudes:{t:"Solicitudes",rf:"Consulta y seguimiento por estado",ic:"file",n:"Solicitudes",g:"Administración",r:["vendedor","administrador"]},
- clientes:{t:"Clientes",rf:"Directorio de clientes",ic:"users",n:"Clientes",g:"Administración",r:["vendedor","administrador"]},
- inventario:{t:"Inventario",rf:"Existencias y productos",ic:"layers",n:"Inventario",g:"Administración",r:["vendedor","administrador"]},
- compras:{t:"Compras y refinación",rf:"Compras de oro y resultados de refinación",ic:"flow",n:"Compras y refinación",g:"Administración",r:["vendedor","administrador"]},
+ resumen:{t:"Resumen",rf:"Vista general de la operación",ic:"chart",n:"Resumen",g:"Gestión",r:["vendedor","administrador","trabajador"]},
+ solicitudes:{t:"Solicitudes",rf:"Consulta y seguimiento por estado",ic:"file",n:"Solicitudes",g:"Gestión",r:["vendedor","administrador"]},
+ clientes:{t:"Clientes",rf:"Directorio de clientes",ic:"users",n:"Clientes",g:"Gestión",r:["vendedor","administrador"]},
+ inventario:{t:"Inventario",rf:"Existencias y productos",ic:"layers",n:"Inventario",g:"Gestión",r:["vendedor","administrador"]},
+ compras:{t:"Compras y refinación",rf:"Compras de oro y resultados de refinación",ic:"flow",n:"Compras y refinación",g:"Gestión",r:["vendedor","administrador"]},
  produccion:{t:"Producción de oro",rf:"Registro y consulta de producción",ic:"layers",n:"Producción",g:"Operación",r:["trabajador","administrador"]},
  jornada:{t:"Mi jornada",rf:"Horario y asistencia",ic:"clock",n:"Mi jornada",g:"Operación",r:["trabajador"]},
  personal:{t:"Personal",rf:"Trabajadores, horarios y pagos",ic:"users",n:"Personal",g:"Operación",r:["administrador"]},
@@ -304,7 +311,7 @@ function nav(){
  if(SESSION)h+=`<button class="nav" data-act="logout">${ico("out")}<span>Cerrar sesión</span></button>`;
  h+=`<div class="sfoot">Yesid's Treasure · Oro Familiar<br><b>Datos de ejemplo</b></div>`;
  $("#side").innerHTML=h}
-function userChip(){$("#user").innerHTML=SESSION?(SESSION.rol==="cliente"?`<a class="chip" href="#/perfil" title="Ver mi perfil">${ico("user")}${esc(SESSION.nombre)} · Cliente registrado ✓</a>`:`<span class="chip">${ico("user")}${esc(ROLE_LABEL[SESSION.rol])} · ${esc(SESSION.nombre)}</span>`):CUR==="login"?"":`<a class="chip" href="#/login">${ico("lock")}Iniciar sesión</a>`}
+function userChip(){$("#user").innerHTML=SESSION?(SESSION.rol==="cliente"?`<a class="chip" href="#/perfil" title="Ver mi perfil">${ico("user")}${esc(SESSION.nombre)} · Cliente registrado ✓</a>`:`<span class="chip">${ico("user")}${esc(ROLE_LABEL[SESSION.rol])}${SESSION.nombre==="Administración"?"":" · "+esc(SESSION.nombre)}</span>`):CUR==="login"?"":`<a class="chip" href="#/login">${ico("lock")}Iniciar sesión</a>`}
 let CUR="inicio";
 function route(){
  let r=(location.hash.replace(/^#\/?/,"").split("?")[0])||"inicio";
@@ -442,7 +449,7 @@ function loginForm(){return`<form id="lf" novalidate>${field("correo","Correo el
  <div><button type="button" class="linkbtn small" data-act="forgot">¿Olvidaste tu contraseña?</button></div>
  <button class="btn gold" type="submit" style="width:100%">Entrar</button></form>
  <p class="small" style="text-align:center;margin:0">¿Eres cliente nuevo? <button type="button" class="linkbtn" data-act="authmode" data-v="registro">Crear cuenta</button></p>
- <details class="demo"><summary>Cuentas de demostración</summary><p class="muted small" style="margin:8px 0 0">Toca una para rellenar el formulario. La contraseña de ejemplo es <b>Oro12345</b>.</p><div class="tabs">${Object.keys(USERS).map(r=>`<button type="button" class="tab" data-act="demo" data-v="${r}">${ROLE_LABEL[r]}</button>`).join("")}</div></details>`}
+ <details class="demo"><summary>Cuentas de demostración</summary><p class="muted small" style="margin:8px 0 0">Toca una para rellenar el formulario. La contraseña de ejemplo es <b>Oro12345</b>.</p><div class="demo-list">${Object.keys(USERS).map(r=>`<div><button type="button" class="tab" data-act="demo" data-v="${r}">${ROLE_LABEL[r]}</button><span class="small muted">${esc(USERS[r].desc)}</span></div>`).join("")}</div></details>`}
 function registerForm(){return`<form id="rg" novalidate>${field("nombre","Nombre completo",{ph:"Nombre y apellidos"})}
  <div class="two">${field("doc","Documento",{ph:"Solo números"})}${field("tel","Teléfono",{type:"tel",ph:"3001234567"})}</div>
  ${field("correo","Correo electrónico",{type:"email",ph:"nombre@correo.com"})}
@@ -522,8 +529,8 @@ AFTER.redes=()=>{const f=$("#rdf");if(!f)return;f.onsubmit=e=>{e.preventDefault(
 
 /* ----- Resumen ----- */
 VIEWS.resumen=()=>{const pend=S.solicitudes.filter(s=>s.estado==="Pendiente").length,low=S.productos.filter(p=>p.stock<=5).length,g=S.lotes.reduce((a,l)=>a+l.g,0);
- const kp=[[pend,"Solicitudes pendientes"],[S.clientes.filter(c=>esRegistrado(c.id)).length+" / "+S.clientes.length,"Clientes con cuenta"],[low,"Productos con stock ≤ 5"],[num(g,1)+" g","Oro producido (lotes)"]];
- return`<div class="stack"><section class="grid g4">${kp.map(k=>`<div class="card kpi"><div class="n">${k[0]}</div><div class="l">${k[1]}</div></div>`).join("")}</section>
+ const kp=SESSION.rol==="trabajador"?[[S.lotes.length,"Lotes registrados"],[num(g,1)+" g","Oro producido (lotes)"]]:[[pend,"Solicitudes pendientes"],[S.clientes.filter(c=>esRegistrado(c.id)).length+" / "+S.clientes.length,"Clientes con cuenta"],[low,"Productos con stock ≤ 5"],[num(g,1)+" g","Oro producido (lotes)"]];
+ return`<div class="stack"><section class="grid ${kp.length===2?"g2":"g4"}">${kp.map(k=>`<div class="card kpi"><div class="n">${k[0]}</div><div class="l">${k[1]}</div></div>`).join("")}</section>
  ${SESSION.rol!=="trabajador"?`<section class="card"><h2>Solicitudes recientes</h2>${table(["Solicitud","Cliente","Servicio","Fecha","Estado"],S.solicitudes.slice(0,5).map(s=>({cells:[s.id,esc(cl(s.cl).nombre),esc(s.srv),s.fecha,stBadge(s.estado)]})))}<div class="row" style="margin-top:8px"><a class="btn dark" href="#/solicitudes">Ver todas</a></div></section>`:`<section class="callout"><b>Hola, ${esc(SESSION.nombre)}</b>Registra tu jornada en «Mi jornada» y la producción diaria en «Producción».</section>`}</div>`};
 
 /* ----- Solicitudes ----- */
@@ -552,11 +559,11 @@ function clDetail(id){const c=cl(id);const ss=S.solicitudes.filter(s=>s.cl===id)
 /* ----- Inventario ----- */
 VIEWS.inventario=()=>{const tot=S.productos.reduce((a,p)=>a+p.stock,0),low=S.productos.filter(p=>p.stock<=5).length;const adm=SESSION.rol==="administrador"||SESSION.rol==="vendedor";
  return`<div class="stack"><section class="grid g3"><div class="card kpi"><div class="n">${S.productos.length}</div><div class="l">Productos</div></div><div class="card kpi"><div class="n">${tot}</div><div class="l">Unidades disponibles</div></div><div class="card kpi"><div class="n">${low}</div><div class="l">Productos con stock ≤ 5</div></div></section>
- <section class="card"><h2>Inventario de productos</h2><p class="muted">Existencias de ejemplo. Ajusta el stock con − y +${SESSION.rol==="administrador"?" o quita un producto con Quitar":""}.</p>
+ <div class="split"><section class="card"><h2>Inventario de productos</h2><p class="muted">Existencias de ejemplo. Ajusta el stock con − y +${SESSION.rol==="administrador"?" o quita un producto con Quitar":""}.</p>
  ${table(["Producto","Categoría","Quilates","Precio COP","Stock",...(isAdm()?["Acciones"]:[])],S.productos.map(p=>({cells:[esc(p.id+" · "+p.nombre),esc(p.cat),p.k+"k",cop(p.precio),`<span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="stk" data-v="${p.id}" data-d="-1" aria-label="Restar una unidad a ${esc(p.nombre)}">−</button><b style="min-width:26px;text-align:center">${p.stock}</b><button class="btn sm" data-act="stk" data-v="${p.id}" data-d="1" aria-label="Sumar una unidad a ${esc(p.nombre)}">+</button>${p.stock<=5?'<span class="badge b-warn">Bajo</span>':""}</span>`,...delC("producto",p.id,p.nombre)]})))}</section>
  <section class="card"><h3>Agregar producto</h3><form id="pf" novalidate><div class="two">${field("nombre","Nombre",{ph:"Ej: Lingote 1 oz"})}${field("cat","Categoría",{ph:"Ej: Lingotes"})}</div>
  <div class="two">${field("k","Quilates",{opts:Object.keys(PUREZA).map(k=>[k,k+"k"]),val:"18"})}${field("precio","Precio (COP)",{ph:"Ej: 1500000"})}</div>${field("stock","Stock inicial",{val:"1",type:"number",attrs:'min="0" step="1"'})}
- <div><button class="btn gold" type="submit">Agregar al inventario</button></div></form></section></div>`};
+ <div><button class="btn gold" type="submit">Agregar al inventario</button></div></form></section></div></div>`};
 AFTER.inventario=()=>{const f=$("#pf");f.onsubmit=e=>{e.preventDefault();if(!check(f,{nombre:R.req,cat:R.req,precio:R.pos,stock:v=>(!/^\d+$/.test(v)?"Número entero ≥ 0.":"")}))return;
  const p={id:nid("pr","PR-"),nombre:f.nombre.value.trim(),cat:f.cat.value.trim(),k:+f.k.value,precio:Math.round(fl(f.precio.value)),stock:+f.stock.value};S.productos.push(p);save();toast(p.id+" agregado al inventario");rerender()}};
 

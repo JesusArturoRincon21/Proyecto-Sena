@@ -115,7 +115,7 @@ function loginForm(){return`<form id="lf" novalidate>${field("correo","Correo el
  <div><button type="button" class="linkbtn small" data-act="forgot">¿Olvidaste tu contraseña?</button></div>
  <button class="btn gold" type="submit" style="width:100%">Entrar</button></form>
  <p class="small" style="text-align:center;margin:0">¿Eres cliente nuevo? <button type="button" class="linkbtn" data-act="authmode" data-v="registro">Crear cuenta</button></p>
- <details class="demo"><summary>Cuentas de demostración</summary><p class="muted small" style="margin:8px 0 0">Toca una para rellenar el formulario. La contraseña de ejemplo es <b>Oro12345</b>.</p><div class="tabs">${Object.keys(USERS).map(r=>`<button type="button" class="tab" data-act="demo" data-v="${r}">${ROLE_LABEL[r]}</button>`).join("")}</div></details>`}
+ <details class="demo"><summary>Cuentas de demostración</summary><p class="muted small" style="margin:8px 0 0">Toca una para rellenar el formulario. La contraseña de ejemplo es <b>Oro12345</b>.</p><div class="demo-list">${Object.keys(USERS).map(r=>`<div><button type="button" class="tab" data-act="demo" data-v="${r}">${ROLE_LABEL[r]}</button><span class="small muted">${esc(USERS[r].desc)}</span></div>`).join("")}</div></details>`}
 function registerForm(){return`<form id="rg" novalidate>${field("nombre","Nombre completo",{ph:"Nombre y apellidos"})}
  <div class="two">${field("doc","Documento",{ph:"Solo números"})}${field("tel","Teléfono",{type:"tel",ph:"3001234567"})}</div>
  ${field("correo","Correo electrónico",{type:"email",ph:"nombre@correo.com"})}
@@ -195,8 +195,8 @@ AFTER.redes=()=>{const f=$("#rdf");if(!f)return;f.onsubmit=e=>{e.preventDefault(
 
 /* ----- Resumen ----- */
 VIEWS.resumen=()=>{const pend=S.solicitudes.filter(s=>s.estado==="Pendiente").length,low=S.productos.filter(p=>p.stock<=5).length,g=S.lotes.reduce((a,l)=>a+l.g,0);
- const kp=[[pend,"Solicitudes pendientes"],[S.clientes.filter(c=>esRegistrado(c.id)).length+" / "+S.clientes.length,"Clientes con cuenta"],[low,"Productos con stock ≤ 5"],[num(g,1)+" g","Oro producido (lotes)"]];
- return`<div class="stack"><section class="grid g4">${kp.map(k=>`<div class="card kpi"><div class="n">${k[0]}</div><div class="l">${k[1]}</div></div>`).join("")}</section>
+ const kp=SESSION.rol==="trabajador"?[[S.lotes.length,"Lotes registrados"],[num(g,1)+" g","Oro producido (lotes)"]]:[[pend,"Solicitudes pendientes"],[S.clientes.filter(c=>esRegistrado(c.id)).length+" / "+S.clientes.length,"Clientes con cuenta"],[low,"Productos con stock ≤ 5"],[num(g,1)+" g","Oro producido (lotes)"]];
+ return`<div class="stack"><section class="grid ${kp.length===2?"g2":"g4"}">${kp.map(k=>`<div class="card kpi"><div class="n">${k[0]}</div><div class="l">${k[1]}</div></div>`).join("")}</section>
  ${SESSION.rol!=="trabajador"?`<section class="card"><h2>Solicitudes recientes</h2>${table(["Solicitud","Cliente","Servicio","Fecha","Estado"],S.solicitudes.slice(0,5).map(s=>({cells:[s.id,esc(cl(s.cl).nombre),esc(s.srv),s.fecha,stBadge(s.estado)]})))}<div class="row" style="margin-top:8px"><a class="btn dark" href="#/solicitudes">Ver todas</a></div></section>`:`<section class="callout"><b>Hola, ${esc(SESSION.nombre)}</b>Registra tu jornada en «Mi jornada» y la producción diaria en «Producción».</section>`}</div>`};
 
 /* ----- Solicitudes ----- */
@@ -225,11 +225,11 @@ function clDetail(id){const c=cl(id);const ss=S.solicitudes.filter(s=>s.cl===id)
 /* ----- Inventario ----- */
 VIEWS.inventario=()=>{const tot=S.productos.reduce((a,p)=>a+p.stock,0),low=S.productos.filter(p=>p.stock<=5).length;const adm=SESSION.rol==="administrador"||SESSION.rol==="vendedor";
  return`<div class="stack"><section class="grid g3"><div class="card kpi"><div class="n">${S.productos.length}</div><div class="l">Productos</div></div><div class="card kpi"><div class="n">${tot}</div><div class="l">Unidades disponibles</div></div><div class="card kpi"><div class="n">${low}</div><div class="l">Productos con stock ≤ 5</div></div></section>
- <section class="card"><h2>Inventario de productos</h2><p class="muted">Existencias de ejemplo. Ajusta el stock con − y +${SESSION.rol==="administrador"?" o quita un producto con Quitar":""}.</p>
+ <div class="split"><section class="card"><h2>Inventario de productos</h2><p class="muted">Existencias de ejemplo. Ajusta el stock con − y +${SESSION.rol==="administrador"?" o quita un producto con Quitar":""}.</p>
  ${table(["Producto","Categoría","Quilates","Precio COP","Stock",...(isAdm()?["Acciones"]:[])],S.productos.map(p=>({cells:[esc(p.id+" · "+p.nombre),esc(p.cat),p.k+"k",cop(p.precio),`<span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="stk" data-v="${p.id}" data-d="-1" aria-label="Restar una unidad a ${esc(p.nombre)}">−</button><b style="min-width:26px;text-align:center">${p.stock}</b><button class="btn sm" data-act="stk" data-v="${p.id}" data-d="1" aria-label="Sumar una unidad a ${esc(p.nombre)}">+</button>${p.stock<=5?'<span class="badge b-warn">Bajo</span>':""}</span>`,...delC("producto",p.id,p.nombre)]})))}</section>
  <section class="card"><h3>Agregar producto</h3><form id="pf" novalidate><div class="two">${field("nombre","Nombre",{ph:"Ej: Lingote 1 oz"})}${field("cat","Categoría",{ph:"Ej: Lingotes"})}</div>
  <div class="two">${field("k","Quilates",{opts:Object.keys(PUREZA).map(k=>[k,k+"k"]),val:"18"})}${field("precio","Precio (COP)",{ph:"Ej: 1500000"})}</div>${field("stock","Stock inicial",{val:"1",type:"number",attrs:'min="0" step="1"'})}
- <div><button class="btn gold" type="submit">Agregar al inventario</button></div></form></section></div>`};
+ <div><button class="btn gold" type="submit">Agregar al inventario</button></div></form></section></div></div>`};
 AFTER.inventario=()=>{const f=$("#pf");f.onsubmit=e=>{e.preventDefault();if(!check(f,{nombre:R.req,cat:R.req,precio:R.pos,stock:v=>(!/^\d+$/.test(v)?"Número entero ≥ 0.":"")}))return;
  const p={id:nid("pr","PR-"),nombre:f.nombre.value.trim(),cat:f.cat.value.trim(),k:+f.k.value,precio:Math.round(fl(f.precio.value)),stock:+f.stock.value};S.productos.push(p);save();toast(p.id+" agregado al inventario");rerender()}};
 
