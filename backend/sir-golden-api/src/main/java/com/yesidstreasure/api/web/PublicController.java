@@ -110,15 +110,15 @@ public class PublicController {
             return clientes.save(c);
         });
 
-        // Generar radicado (formato SOL-NNN)
-        long total = solicitudes.count() + 1;
-        String radicado = "SOL-" + String.format("%03d", total);
-
+        // El radicado definitivo (SOL-NNN) se arma con el id, que es único.
         Solicitud sol = new Solicitud();
-        sol.setRadicado(radicado);
+        sol.setRadicado("T" + (System.nanoTime() % 10_000_000_000L));
         sol.setCliente(cliente);
         sol.setServicio(srv);
         sol.setObservaciones(req.observaciones());
+        solicitudes.save(sol);
+        String radicado = "SOL-" + String.format("%03d", sol.getId());
+        sol.setRadicado(radicado);
         solicitudes.save(sol);
 
         // Si viene producto, registrar el item

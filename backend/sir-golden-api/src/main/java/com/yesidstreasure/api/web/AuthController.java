@@ -76,8 +76,17 @@ public class AuthController {
         if (usuarios.findByCorreoIgnoreCase(req.correo().trim()).isPresent()) {
             throw new IllegalStateException("Ese correo ya tiene una cuenta registrada.");
         }
-        if (clientes.existsByDocumento(req.documento().trim())) {
-            throw new IllegalStateException("Ese documento ya está registrado.");
+        // Si el documento ya existe porque la persona hizo una solicitud sin cuenta,
+        // se vincula la cuenta a ese cliente (solo si el correo coincide).
+        Cliente existente = clientes.findByDocumento(req.documento().trim()).orElse(null);
+        if (existente != null) {
+            if (existente.getUsuario() != null) {
+                throw new IllegalStateException("Ese documento ya está registrado.");
+            }
+            if (!existente.getCorreo().equalsIgnoreCase(req.correo().trim())) {
+                throw new IllegalStateException("Ese documento ya existe con otro correo. "
+                        + "Usa el mismo correo de tu solicitud o comunícate con Oro Familiar.");
+            }
         }
 
         Rol rolCliente = roles.findByNombre("CLIENTE")
@@ -86,7 +95,7 @@ public class AuthController {
         usuarios.save(construirUsuario(req, rolCliente));
         Usuario guardado = usuarios.findByCorreoIgnoreCase(req.correo().trim()).orElseThrow();
 
-        Cliente c = new Cliente();
+        Cliente c = existente != null ? existente : new Cliente();
         c.setNombre(req.nombre().trim());
         c.setDocumento(req.documento().trim());
         c.setCorreo(req.correo().trim().toLowerCase());

@@ -107,6 +107,15 @@ public class GestionController {
                 .orElseThrow(() -> new IllegalArgumentException("Solicitud no encontrada."));
 
         Solicitud.Estado anterior = sol.getEstado();
+        if (anterior == req.estado()) {
+            throw new IllegalStateException("La solicitud ya está en estado " + anterior + ".");
+        }
+        if (anterior == Solicitud.Estado.FINALIZADA) {
+            throw new IllegalStateException("Una solicitud finalizada no puede cambiar de estado.");
+        }
+        if (anterior == Solicitud.Estado.PENDIENTE && req.estado() == Solicitud.Estado.FINALIZADA) {
+            throw new IllegalStateException("Antes de finalizar, la solicitud debe pasar a EN_PROCESO.");
+        }
         sol.setEstado(req.estado());
         solicitudes.save(sol);
 
@@ -145,9 +154,11 @@ public class GestionController {
             throw new IllegalStateException("Esa solicitud ya tiene una compra registrada.");
         }
 
-        long total = compras.count() + 1;
+        if (sol.getEstado() == Solicitud.Estado.FINALIZADA) {
+            throw new IllegalStateException("La solicitud ya está finalizada.");
+        }
         CompraOro c = new CompraOro();
-        c.setCodigo("CO-" + String.format("%03d", total));
+        c.setCodigo("T" + (System.nanoTime() % 1_000_000_000L));
         c.setSolicitud(sol);
         c.setPesoBrutoG(req.pesoBrutoG());
         c.setQuilates(req.quilates());
@@ -155,6 +166,8 @@ public class GestionController {
         c.setValorAcordado(req.valorAcordado());
         c.setFecha(req.fecha());
         CompraOro guardada = compras.save(c);
+        guardada.setCodigo("CO-" + String.format("%03d", guardada.getId()));
+        guardada = compras.save(guardada);
 
         sol.setEstado(Solicitud.Estado.EN_PROCESO);
         solicitudes.save(sol);
